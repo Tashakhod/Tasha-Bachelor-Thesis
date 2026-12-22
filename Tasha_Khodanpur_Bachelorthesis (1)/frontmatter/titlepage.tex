@@ -1,0 +1,40 @@
+% The advisor's lmedoc class controls the title-page wording and layout,
+% including degree, chair, department and university. Keep that class folder.
+\begin{deckblatt}
+\AddToShipoutPictureFG*{%
+  % Top-left logo
+  \AtPageUpperLeft{%
+    \put(\LenToUnit{30mm},\LenToUnit{-18mm}){%
+      \raisebox{-\height}{%
+        \includegraphics[
+          width=80mm,
+          height=40mm,
+          keepaspectratio
+        ]{figures/FAU_logo.png}%
+      }%
+    }%
+  }%
+  % Top-right logo
+  \AtPageUpperLeft{%
+    \put(\LenToUnit{\paperwidth-30mm},\LenToUnit{-12mm}){%
+      \makebox[0pt][r]{%
+        \raisebox{-\height}{%
+          \includegraphics[
+            width=50mm,
+            height=25mm,
+            keepaspectratio
+          ]{figures/Chair_logo.png}%
+        }%
+      }%
+    }%
+  }%
+}
+  \Titel{\ThesisTitle}
+  \Name{Khodanpur}
+  \Vorname{Tasha}
+  \Geburtsort{Nürnberg}
+  \Geburtsdatum{02.08.2004}
+  \Betreuer{Dr. Fei Wu, Prof. Dr.-Ing. Andreas Maier}
+  \Start{May 2026}
+  \Ende{December 2026}
+\end{deckblatt}

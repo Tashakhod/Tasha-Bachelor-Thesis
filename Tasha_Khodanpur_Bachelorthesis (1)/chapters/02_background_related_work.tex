@@ -1,0 +1,364 @@
+\chapter{Background and Related Work}
+\label{chap:02_background_related_work}
+
+\section{Historical Document Layout Analysis}
+\label{sec:historical_document_layout_analysis}
+
+Document layout analysis identifies the structural
+elements of a page rather than recognising its
+written text. Depending on the task, it can identify page regions,
+individual text lines or their baselines. This thesis focuses on semantic page segmentation using pixel-level annotations
+\parencite{zottin2024udiads}.
+
+Historical manuscripts are difficult to segment
+because their layouts and visual characteristics
+vary between pages and manuscripts. Marginal and interlinear annotations, corrections
+and decorative elements may occur close to the
+main text. Regions with different functions can
+also have a similar visual appearance. Physical
+degradation, stains and show-through further complicate
+the identification of these elements
+\parencite{simistira2016diva,zottin2024udiads}.
+The appearance of a region alone may therefore
+be insufficient to determine its class. Its
+position and relationship to surrounding content
+can provide additional information.
+
+Producing reliable pixel-level annotations is
+time-consuming and requires knowledge of the
+documents being annotated. Both DIVA-HisDB and U-DIADS-Bib datasets
+involved collaboration with domain specialists
+during the annotation process. Since obtaining annotated pages is difficult,
+it is useful to examine how well segmentation
+models perform when only a small amount of
+training data is available. The few-shot version
+of U-DIADS-Bib provides a setting for this
+comparison
+\parencite{simistira2016diva,zottin2024udiads}.
+
+\section{CNN-Based Segmentation and Encoder--Decoder
+Architectures}
+\label{sec:cnn_segmentation_encoder_decoder}
+
+Fully convolutional networks (FCNs), introduced by
+\textcite{long2015fcn}, established an important
+foundation for semantic segmentation by adapting
+image-classification architectures to produce spatial
+maps of class predictions. Combining features from
+different network depths allows these models to use
+both higher-level semantic information and finer
+spatial detail.
+
+U-Net develops this principle through an
+encoder--decoder architecture with skip connections
+between corresponding spatial resolutions
+\parencite{ronneberger2015unet}. While the encoder
+extracts increasingly processed representations,
+the decoder combines them with higher-resolution
+encoder features to recover spatial detail. Although
+originally developed for biomedical image segmentation,
+this architecture provides a foundation for many
+subsequent document-analysis models.
+
+One application to historical documents is dhSegment,
+proposed by \textcite{aresoliveira2018dhsegment}.
+The framework uses an ImageNet-pretrained ResNet-50
+encoder and a common segmentation architecture for
+several document-processing tasks, including page
+extraction, baseline detection and document layout
+analysis. Its design demonstrates how a shared
+pixel-level predictor can support different tasks
+through task-specific training and post-processing.
+
+A different approach is taken by Doc-UFCN, which
+uses a compact CNN with dilated convolutions for
+historical text-line segmentation
+\parencite{boillet2021docufcn}. The authors report
+competitive results without ImageNet-pretrained
+components and identify benefits from pretraining
+on document datasets. These studies
+illustrate different approaches to initialisation
+in document analysis. This thesis therefore
+compares TransUNet with and without pretraining
+to examine the effect of initialisation on
+manuscript segmentation. However, the difference
+between text-line and semantic region segmentation
+limits direct comparison of their reported results.
+
+Although encoder--decoder CNNs can recover spatial
+detail through skip connections, identifying
+visually similar manuscript regions may require
+information from a wider context.
+
+\section{Context Modelling in Historical Document
+Layout Analysis}
+\label{sec:context_modelling}
+
+The distinction between local appearance and
+surrounding layout information is particularly
+important in historical document segmentation.
+\textcite{wu2025lighthooknet}, for example, identify
+the similar visual appearance of main text and
+chapter headings as a difficulty in U-DIADS-Bib.
+When processing small image patches, a model may
+retain sufficient visual detail to recognise writing
+but lack the surrounding information needed to
+identify its role within the document.
+
+Light-HookNet addresses this problem through two
+connected encoder--decoder branches. The target
+branch processes a detailed view of a document
+region, while the context branch receives a
+lower-resolution representation of a wider area.
+Cross-attention-based hooking connects the
+branches at three stages of the target decoder.
+The target decoder can therefore use information
+from the wider document area
+\parencite{wu2025lighthooknet}.
+
+Figure~\ref{fig:ch2_lighthooknet} shows how
+the target and context branches are connected.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {figures/ch2_lighthooknet.pdf}
+    \caption{Original Light-HookNet architecture
+    with target and context branches connected
+    through cross-attention-based hooking.
+    From Figure~2 of
+    \textcite{wu2025lighthooknet}.}
+    \label{fig:ch2_lighthooknet}
+\end{figure}
+
+Compared with its predecessor, AMD-HookNet,
+Light-HookNet reduces architectural complexity
+through cross-attention and fewer convolutional
+layers and filters. The authors report reduced
+computational requirements alongside improved
+segmentation performance on U-DIADS-Bib and
+DIVA-HisDB
+\parencite{wu2025lighthooknet}.
+
+Light-HookNet is used as a reference model
+because it was designed for historical document
+segmentation and has been evaluated on both
+U-DIADS-Bib and DIVA-HisDB. Its target branch
+also forms the basis of the single-branch CNN
+implemented in this thesis.
+Removing the context branch results in a CNN
+that processes only the target patch. This
+configuration serves as a convolutional
+reference for the hybrid models, which use
+self-attention to model relationships within
+the same input region. The specific architectural
+adaptation is described in
+Section~\ref{sec:cnn_baseline}.
+
+\section{Transformers and CNN--Transformer Hybrids}
+\label{sec:transformers_hybrids}
+
+The Vision Transformer (ViT), introduced by
+\textcite{dosovitskiy2021vit}, represents images as
+sequences of embedded patches augmented with
+positional information. Self-attention models relationships between features at different positions within the input, but semantic segmentation also requires pixel-level predictions. The encoded
+features must therefore be converted back
+into a spatial prediction map.
+
+Swin-Unet uses shifted-window attention within
+a hierarchical encoder--decoder architecture
+with skip connections \parencite{cao2021swinunet}. Attention is computed within local windows to reduce computational cost. Shifting the
+windows between blocks enables information
+exchange between neighbouring windows.
+
+TransUNet combines Transformer processing with
+convolutional feature extraction and decoding
+\parencite{chen2021transunet}. The CNN encoder produces features that are
+converted into a token sequence for the
+Transformer. Earlier encoder features are
+passed to the decoder through skip connections
+to retain spatial detail. TransUNet was chosen for this investigation
+because it retains a convolutional encoder
+while introducing Transformer-based contextual
+modelling. Its decoder combines features from
+different spatial resolutions through skip
+connections, making it suitable for investigating
+alternative feature-fusion methods. FreqFusion
+can be integrated at these stages and evaluated
+against the corresponding unmodified architecture.
+
+CNN--Transformer combinations have also been
+investigated directly in document analysis.
+DocSegTr incorporates attention along spatial
+dimensions to model relationships between document
+elements
+\parencite{biswas2022docsegtr}. Unlike the models evaluated in this thesis,
+DocSegTr addresses instance segmentation.
+Its reported results therefore cannot be
+compared directly with the semantic segmentation
+results presented here.
+
+The skip connections in TransUNet combine
+encoder and decoder features at different
+spatial resolutions. The following section
+examines how this fusion process can affect
+the resulting segmentation.
+
+\section{Multi-Scale Feature Fusion and FreqFusion}
+\label{sec:multiscale_freqfusion}
+
+In encoder--decoder architectures, skip
+connections combine higher-resolution encoder
+features with lower-resolution decoder features
+\parencite{ronneberger2015unet,chen2021transunet}.
+Conventional feature fusion typically upsamples
+the lower-resolution representation before combining
+it with the corresponding encoder features.
+Standard interpolation methods use predefined
+rules to calculate the upsampled feature values.
+These rules do not adapt to the local content
+of the feature map.
+
+\textcite{chen2024freqfusion} identify two limitations
+associated with conventional feature fusion:
+\emph{intra-category inconsistency} and
+\emph{boundary displacement}. Intra-category inconsistency occurs when
+features belonging to the same semantic class
+differ substantially. This can lead to
+inconsistent predictions within a region. Boundary displacement occurs when features
+near a region boundary are spatially misaligned.
+As a result, the predicted boundary may not
+coincide with the actual boundary. Figure~\ref{fig:ch2_freqfusion_problem}
+illustrates these problems using examples from
+the original study.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+    width=\textwidth,
+    height=0.45\textheight,
+    keepaspectratio]
+    {figures/ch2_freqfusion_problem.pdf}
+    \caption{Feature similarity and predictions illustrating intra-category inconsistency and boundary displacement. From Figure~1 of
+    \textcite{chen2024freqfusion}.}
+    \label{fig:ch2_freqfusion_problem}
+\end{figure}
+
+Frequency-Aware Feature Fusion (FreqFusion)
+addresses these limitations by considering spatial
+variations in learned feature maps. Gradually
+changing feature values correspond to lower
+spatial frequencies, whereas rapid changes may
+represent useful boundaries or unwanted
+inconsistencies. FreqFusion predicts filtering and resampling
+operations based on the input features. These
+operations refine the feature maps during
+fusion
+\parencite{chen2024freqfusion}.
+
+FreqFusion consists of three main components.
+The Adaptive Low-Pass Filter (ALPF) generator
+predicts kernels for upsampling the
+lower-resolution features and reducing local
+feature inconsistencies.
+The Adaptive High-Pass Filter (AHPF) generator
+predicts kernels used to enhance high-frequency
+detail in the higher-resolution features.
+The extracted detail is added back through a
+residual operation. The offset generator adjusts the sampling
+positions of the upsampled features to improve
+their spatial alignment. The module uses compressed representations
+of the input feature maps at both spatial
+resolutions to predict the filter kernels
+and sampling offsets
+\parencite{chen2024freqfusion}.
+
+The original FreqFusion study reports improvements
+across several dense prediction tasks, including
+semantic segmentation, object detection and
+instance segmentation
+\parencite{chen2024freqfusion}. Historical manuscripts often contain small
+decorative elements, annotations and text
+regions in close proximity. Inconsistent
+predictions within these regions or inaccurate
+boundaries may result in segmentation errors.
+FreqFusion is therefore investigated as a
+possible way to improve feature fusion in
+this setting. Whether these improvements also occur in
+historical manuscript segmentation is examined
+experimentally in this thesis. The implementation and integration
+of the module are described in
+Section~\ref{sec:freqfusion_integration}.
+
+\section{Research Gap and Positioning of This Thesis}
+\label{sec:research_gap_positioning}
+
+The reviewed literature establishes the relevance
+of contextual modelling and multi-resolution
+feature fusion for image segmentation. Light-HookNet and TransUNet incorporate
+contextual information through different
+architectural mechanisms. FreqFusion instead
+focuses on the combination of features at
+different spatial resolutions
+\parencite{wu2025lighthooknet,chen2021transunet,
+chen2024freqfusion}.
+
+The reviewed studies do not establish whether
+frequency-aware feature fusion improves
+historical manuscript segmentation when applied
+to a CNN--Transformer hybrid. This thesis compares pretrained TransUNet
+with and without FreqFusion under matched
+training conditions. Light-HookNet and the
+single-branch CNN serve as convolutional
+reference models. The comparison examines whether the effect
+of FreqFusion varies between manuscripts
+and training-data conditions. Its computational
+cost is also evaluated.
+
+Table~\ref{tab:architecture_positioning}
+summarises the role of each architecture
+in the investigation.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Role of the evaluated architectures
+    in the experimental investigation.}
+    \label{tab:architecture_positioning}
+    \renewcommand{\arraystretch}{1.1}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{
+        p{0.23\textwidth}
+        p{0.30\textwidth}
+        p{0.40\textwidth}
+    }
+        \hline
+        \textbf{Architecture} &
+        \textbf{Architectural feature} &
+        \textbf{Role in this thesis} \\
+        \hline
+
+        Light-HookNet &
+        Separate target and context branches &
+        Existing reference architecture for
+        historical document segmentation \\
+
+        Single-branch CNN &
+        Target-only convolutional processing &
+        Convolutional reference without a
+        separate context branch \\
+
+        TransUNet &
+        CNN encoder, Transformer and
+        skip-connected decoder &
+        Hybrid reference with attention-based
+        contextual modelling \\
+
+        TransUNet + FreqFusion &
+        Frequency-aware decoder feature fusion &
+        Investigates the effect of modifying
+        the hybrid's feature-fusion operations \\
+
+        \hline
+    \end{tabular}
+\end{table}

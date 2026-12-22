@@ -1,0 +1,1352 @@
+\chapter{Experimental Setup}
+\label{chap:experimental_setup}
+
+\section{Datasets and Data Splits}
+\label{sec:datasets_splits}
+
+Two datasets are used in this thesis: U-DIADS-Bib (BIB) and DIVA-HisDB (DIVA).
+Both provide scanned historical manuscripts with pixel-level layout
+annotations, but they differ in their documents, image dimensions
+and class definitions.
+
+U-DIADS-Bib provides the main comparison across the investigated
+model variants, including full and few-shot training. DIVA-HisDB
+provides an additional evaluation of pretrained TransUNet with
+and without FreqFusion. The datasets are evaluated separately,
+and their annotation schemes are not treated as interchangeable.
+
+For both datasets, the partitions are defined at page
+level. Image patches are prepared separately within
+these partitions, rather than distributing patches
+from the same page across training, validation and
+test sets.
+
+\subsection{U-DIADS-Bib}
+\label{sec:dataset_bib}
+
+U-DIADS-Bib was introduced by \textcite{zottin2024udiads}
+for pixel-level layout analysis of historical biblical manuscripts.
+It contains 200 selected page images from four manuscripts,
+with 50 pages per manuscript. The original manuscript images
+were obtained from the Gallica digital library.
+
+The released colour page images have dimensions of
+$1344 \times 2016$ pixels, expressed as width $\times$ height.
+Each image is accompanied by a ground-truth segmentation mask
+with the same dimensions.
+
+Table~\ref{tab:bib_page_splits} summarises the manuscripts,
+their layout characteristics and the experimental partitions.
+The identifiers in the first column are the shorter names used
+throughout this thesis.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.1}
+    \caption{Manuscripts and experimental page partitions
+    of U-DIADS-Bib. Full and few-shot training use the same
+    validation and test pages
+    \parencite{zottin2024udiads}.}
+    \label{tab:bib_page_splits}
+    \begin{tabular}{@{}lllrrrr@{}}
+        \toprule
+        Identifier & Manuscript & Language & Columns
+        & Train & Val. & Test \\
+        & & & & (Full/FS) & & \\
+        \midrule
+        Latin2     & Latin 2      & Latin  & 2 & 10/3 & 10 & 30 \\
+        Latin14396 & Latin 14396  & Latin  & 2 & 10/3 & 10 & 30 \\
+        Latin16746 & Latin 16746  & Latin  & 2 & 10/3 & 10 & 30 \\
+        Syr341     & Syriaque 341 & Syriac & 3 & 10/3 & 10 & 30 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The experiments use the full and standardised few-shot
+partitions provided with U-DIADS-Bib. The selected few-shot
+training pages contain examples of the classes available
+in the corresponding manuscript \parencite{zottin2024udiads}.
+
+The four manuscripts form eight training settings:
+four full-data and four few-shot (FS) settings.
+
+
+The annotations distinguish six non-overlapping classes:
+background, main text, decoration, title, chapter heading
+and paratext. Each labelled pixel belongs to one class
+\parencite{zottin2024udiads}.
+
+Main text represents the principal written content.
+Decoration includes illustrations and decorated initials.
+Titles identify opening or closing formulae, while chapter
+headings mark textual divisions or support navigation.
+Paratext includes additional material such as marginal notes,
+corrections and numbering. Background represents the remaining
+page area.
+
+The masks store these labels using the RGB values listed in
+Table~\ref{tab:bib_class_palette}. The colours encode document
+categories rather than the original colours of the manuscript.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{9pt}
+    \renewcommand{\arraystretch}{1.1}
+    \caption{Document classes and RGB encoding in
+    U-DIADS-Bib \parencite{zottin2024udiads}.}
+    \label{tab:bib_class_palette}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        Class & Mask colour & RGB value \\
+        \midrule
+        Background      & Black   & $(0,0,0)$ \\
+        Main text       & Magenta & $(255,0,255)$ \\
+        Decoration      & Cyan    & $(0,255,255)$ \\
+        Title           & Red     & $(255,0,0)$ \\
+        Chapter heading & Green   & $(0,255,0)$ \\
+        Paratext        & Yellow  & $(255,255,0)$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Syr341 contains no chapter-heading annotations,
+but the experiments retain the common six-class
+BIB model configuration. The treatment of absent
+classes is described in
+Section~\ref{sec:bib_final_evaluation}.
+
+Figure~\ref{fig:bib_dataset_examples} pairs an original page
+with its corresponding ground-truth mask for each manuscript.
+
+\begin{figure}[H]
+    \centering
+    \singlespacing
+    \includegraphics[
+        width=0.85\textwidth,
+        height=0.45\textheight,
+        keepaspectratio
+    ]{figures/diads_general_pic.png}
+    \caption{Example pages and ground-truth masks from
+    the four U-DIADS-Bib manuscripts.
+    Class colours follow Table~\ref{tab:bib_class_palette}.
+    From Figure~1 of \textcite{wu2025lighthooknet}.}
+    \label{fig:bib_dataset_examples}
+\end{figure}
+
+\subsection{DIVA-HisDB}
+\label{sec:dataset_diva}
+
+DIVA-HisDB was introduced by \textcite{simistira2016diva}
+as a dataset of medieval manuscripts with challenging layouts.
+The complete annotated dataset contains 150 pages from three
+manuscripts, with 50 pages per manuscript. Their layouts include
+marginal and interlinear comments, decorated elements and writing
+at different sizes and positions.
+
+The DIVA-HisDB files used in this thesis were provided by the
+advisor through an FAU-hosted source. The experiments retain
+the supplied training, validation and test partitions used
+in the Light-HookNet study
+\parencite{wu2025lighthooknet}.
+Table~\ref{tab:diva_dimensions_splits} summarises the manuscripts,
+their image dimensions and the experimental page partitions.
+CSG18 and CSG863 are also referred to as CS18 and CS863,
+respectively.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \caption{DIVA-HisDB manuscripts and experimental page
+    partitions \parencite{simistira2016diva,wu2025lighthooknet}.
+    Image dimensions are given as width $\times$ height.}
+    \label{tab:diva_dimensions_splits}
+    \begin{tabular}{@{}lp{0.32\textwidth}lrrr@{}}
+        \toprule
+        ID & Manuscript & Dimensions & Train & Val. & Test \\
+        \midrule
+        CB55
+        & Cologny, Fondation Martin Bodmer,
+          Cod. Bodmer 55
+        & $4872 \times 6496$
+        & 20 & 10 & 10 \\
+
+        \addlinespace
+
+        CSG18
+        & St. Gallen, Stiftsbibliothek,
+          Cod. Sang. 18, codicological unit 4
+        & $3328 \times 4992$
+        & 20 & 10 & 10 \\
+
+        \addlinespace
+
+        CSG863
+        & St. Gallen, Stiftsbibliothek,
+          Cod. Sang. 863
+        & $3328 \times 4992$
+        & 20 & 10 & 10 \\
+
+        \midrule
+        Total & & & 60 & 30 & 30 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The experiments therefore use 120 of the 150 annotated
+pages, with forty selected pages per manuscript.
+Unlike U-DIADS-Bib, no additional few-shot setting
+is investigated for DIVA-HisDB.
+
+The DIVA experiments distinguish four document classes:
+main text represents the principal written content,
+comments include additional marginal and interlinear writing,
+and decoration includes decorative elements and decorated
+writing where covered by the annotation scheme.
+Background represents the remaining page area.
+Unlike U-DIADS-Bib, separate title and chapter-heading
+classes are not defined
+\parencite{simistira2016diva,simistira2017competition}.
+
+The original DIVA annotation format supports overlapping labels
+in certain regions. For example, decorated writing can be
+associated with both text and decoration. This differs from
+the non-overlapping BIB annotation scheme
+\parencite{simistira2017competition}.
+
+For training, DIVA-HisDB is represented using
+four mutually exclusive pixel classes. The
+annotation representation used during evaluation
+is described in
+Section~\ref{sec:diva_final_evaluation}.
+
+Figure~\ref{fig:diva_dataset_examples} pairs an original page
+with its annotation visualisation for each manuscript.
+
+\begin{figure}[!htb]
+    \centering
+    \IfFileExists{figures/diva_dataset_examples_final.pdf}{
+        \includegraphics[
+    width=\textwidth,
+    height=0.65\textheight,
+    keepaspectratio
+]{figures/diva_dataset_examples_final.pdf}
+    }{
+        \fbox{
+            \parbox[c][4cm][c]{0.90\textwidth}{
+                \centering
+                Dataset examples to be inserted:\\[2mm]
+                Three rows: CB55, CSG18 and CSG863.\\
+                Left: original page.
+                Right: corresponding annotation visualisation.\\
+                Include manuscript names and a class-colour legend.
+            }
+        }
+    }
+    \caption{Example manuscript pages and corresponding annotations from DIVA-HisDB \parencite{simistira2016diva}.}
+    \label{fig:diva_dataset_examples}
+\end{figure}
+
+\FloatBarrier
+
+Class imbalance is particularly relevant to both
+datasets, where background occupies large portions
+of the annotated pages and smaller document
+elements occur less frequently
+\parencite{zottin2024udiads,simistira2016diva}.
+This motivates reporting individual class scores
+alongside class-averaged metrics. The representation
+of individual classes in the actual BIB training
+data is examined in
+Section~\ref{sec:training_class_representation}.
+
+\section{Preprocessing and Patch Preparation}
+\label{sec:preprocessing_patches}
+
+The manuscript pages are divided into smaller
+image patches before training and inference.
+This allows the models to process the pages
+at a fixed input size without reducing
+the complete page to that size. Each target
+patch is paired with a ground-truth mask
+covering the same image area.
+
+The preparation pipeline is derived from
+the Light-HookNet implementation
+\parencite{wu2025lighthooknet} and consists
+of three stages: page padding, sliding-window
+extraction, and target--context preparation.
+The configuration used here produces
+$224 \times 224$ target patches from
+$448 \times 448$ windows. 
+
+The generated patches are saved once within each
+data partition and reused for the relevant model runs.
+
+\subsection{Page Padding}
+\label{sec:page_padding}
+
+The first preparation stage adds a black border
+around each page and its corresponding mask,
+preserving the original content and spatial
+resolution.
+
+The padding is calculated from
+the target size of 224 pixels.
+For an original page width $W$
+and height $H$, the intended padded
+dimensions are
+
+\begin{equation}
+    W_{\mathrm{pad}}
+    =
+    \left(
+        \left\lfloor \frac{W}{224} \right\rfloor + 2
+    \right)224,
+    \qquad
+    H_{\mathrm{pad}}
+    =
+    \left(
+        \left\lfloor \frac{H}{224} \right\rfloor + 2
+    \right)224.
+    \label{eq:page_padding}
+\end{equation}
+
+The additional space is distributed approximately
+equally between opposite sides of the page.
+The same spatial padding is applied to the image
+and mask so that their pixel positions remain aligned.
+
+For a BIB page of
+$1344 \times 2016$ pixels,
+this produces a padded image
+of $1792 \times 2464$ pixels.
+The border provides surrounding
+space for extracting windows
+near the original page edges.
+Pixels introduced into the mask
+receive the background value.
+
+\subsection{Sliding-Window Extraction}
+\label{sec:sliding_window_extraction}
+
+The second stage extracts $448 \times 448$ windows
+from the padded pages using a horizontal and vertical
+stride of 224 pixels, resulting in an overlap of
+224 pixels between neighbouring windows along the
+direction of movement. Only windows lying completely
+inside the padded image are saved, using the same
+coordinates for images and masks.
+
+Windows are numbered in row-major
+order: extraction proceeds from
+left to right across a row,
+then continues on the next row.
+Each saved filename retains
+the source-page identifier
+and a patch index. This provides
+the association needed to group
+predictions by page during
+reconstruction.
+
+No foreground-content threshold
+is applied in the supplied
+extraction scripts. A valid
+window is retained even if
+its target area contains
+only background.
+
+For a padded page with dimensions
+$W_{\mathrm{pad}} \times H_{\mathrm{pad}}$,
+the number of extracted windows is
+
+\begin{equation}
+    N =
+    \left(
+        \left\lfloor
+        \frac{W_{\mathrm{pad}}-448}{224}
+        \right\rfloor + 1
+    \right)
+    \left(
+        \left\lfloor
+        \frac{H_{\mathrm{pad}}-448}{224}
+        \right\rfloor + 1
+    \right).
+    \label{eq:patch_count}
+\end{equation}
+
+
+\subsection{Target and Context Preparation}
+\label{sec:target_context_preparation}
+
+The final preparation stage creates
+two related views from each window.
+The target is the central
+$224 \times 224$ region, cropped
+from the $448 \times 448$ window.
+Its mask is obtained through
+the same central crop.
+
+The context view retains
+the complete $448 \times 448$
+window but reduces it to
+$224 \times 224$ pixels.
+Both views have the same input dimensions, but
+the context covers four times the original
+page area of the target.
+
+Context images are resized using bicubic interpolation,
+while context masks use nearest-neighbour interpolation
+to preserve their discrete class labels.
+Target images and masks are cropped without spatial
+resizing.
+
+
+Light-HookNet uses the paired target and context
+views as inputs to its two branches
+\parencite{wu2025lighthooknet}.
+The single-branch CNN and the TransUNet variants
+use only the target images and their corresponding
+target masks. The context patches are not used by these models.
+
+\subsection{Number of Prepared Patches}
+\label{sec:prepared_patch_counts}
+
+The padded page dimensions and extraction geometry
+determine the number of target patches per page.
+Combining these counts with the dataset partitions
+gives the totals in Table~\ref{tab:prepared_patch_counts}.
+The counts refer to target image--mask pairs before
+online augmentation, rather than the combined number
+of image, mask and context files.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.15}
+    \caption{Patch geometry and target image–mask counts per manuscript and data split. Dimensions follow width × height. BIB counts are audited; DIVA counts are derived from the extraction geometry. Original dimensions from
+    \textcite{wu2025lighthooknet}.}
+    \label{tab:prepared_patch_counts}
+    \begin{tabular}{@{}lrrrrrr@{}}
+        \toprule
+        Setting
+        & \shortstack{Padded size\\(pixels)}
+        & Grid
+        & \shortstack{Patches\\per page}
+        & Train & Val. & Test \\
+        \midrule
+        BIB full
+        & $1792 \times 2464$
+        & $7 \times 10$
+        & 70 & 700 & 700 & 2,100 \\
+        BIB FS
+        & $1792 \times 2464$
+        & $7 \times 10$
+        & 70 & 210 & 700 & 2,100 \\
+        CB55
+        & $5152 \times 6944$
+        & $22 \times 30$
+        & 660 & 13,200 & 6,600 & 6,600 \\
+        CSG18
+        & $3584 \times 5376$
+        & $15 \times 23$
+        & 345 & 6,900 & 3,450 & 3,450 \\
+        CSG863
+        & $3584 \times 5376$
+        & $15 \times 23$
+        & 345 & 6,900 & 3,450 & 3,450 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+In the few-shot setting, the 210 training
+patches originate from only three manuscript
+pages and are therefore not independent
+document samples.
+
+
+\section{Experimental Comparisons}
+\label{sec:experimental_comparisons}
+
+Table~\ref{tab:experimental_matrix} summarises the evaluated
+combinations and distinguishes experiments conducted in this thesis
+from published reference results.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Experimental comparisons. Own denotes experiments conducted in this thesis; Published denotes results from
+    \textcite{wu2025lighthooknet}.
+    A dash indicates a combination not investigated.}
+    \label{tab:experimental_matrix}
+    \begin{tabular}{@{}p{0.43\textwidth}ccc@{}}
+        \toprule
+        Model variant
+        & BIB full
+        & BIB few-shot
+        & DIVA \\
+        \midrule
+        Light-HookNet
+        & Own & Own & Published \\
+        Single-branch CNN
+        & Own & Own & --- \\
+        TransUNet, scratch
+        & Own & Own & --- \\
+        TransUNet, pretrained
+        & Own & Own & Own \\
+        TransUNet with FreqFusion, pretrained
+        & Own & Own & Own \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Main Comparisons on U-DIADS-Bib}
+
+All five model variants are evaluated on the four BIB manuscripts
+under full and few-shot training. Each model is trained separately
+for the corresponding manuscript and training setting.
+The validation and test partitions are retained as described in
+Section~\ref{sec:dataset_bib}.
+
+The comparison between Light-HookNet and its
+single-branch adaptation examines the target-only
+configuration relative to the reference model with
+its additional context input
+(Section~\ref{sec:cnn_baseline}). The comparison with
+TransUNet additionally changes the encoder and
+decoder architecture and therefore does not isolate
+the effect of Transformer processing alone.
+
+The scratch and pretrained TransUNet variants retain
+the same architecture and training settings to examine
+the influence of encoder initialisation. The central
+comparison between pretrained TransUNet with and
+without FreqFusion also uses the same target patches,
+training partitions, augmentation policy,
+segmentation-loss formulation and optimisation settings.
+This allows the decoder modification described in
+Section~\ref{sec:freqfusion_integration} to be assessed
+under matched experimental conditions.
+
+FreqFusion is evaluated only with pretrained
+encoder initialisation. Its contribution is
+therefore assessed within the pretrained
+hybrid setting.
+
+\subsection{Additional Evaluation on DIVA-HisDB}
+
+The DIVA experiments evaluate pretrained TransUNet with and
+without FreqFusion on CB55, CSG18 and CSG863.
+The models are trained separately on the supplied partitions
+of each manuscript.
+
+Both variants use the same underlying hybrid architecture
+and training recipe, adapted to the DIVA annotation scheme.
+They are trained on the corresponding DIVA training data
+using the selected pretrained encoder checkpoint, rather
+than transferring models trained on BIB.
+
+The DIVA Light-HookNet scores are taken from
+\textcite{wu2025lighthooknet} and provide an external
+benchmark rather than a separately retrained reference
+within this thesis. Differences from these published
+scores cannot be attributed to architecture alone.
+The comparison between the two investigated hybrid
+variants therefore provides the more controlled
+assessment of FreqFusion on DIVA-HisDB.
+
+Together, the experimental matrix comprises 40
+model--setting combinations on U-DIADS-Bib and
+six on DIVA-HisDB trained in this thesis, excluding
+the published Light-HookNet reference results
+for DIVA-HisDB.
+
+
+\section{Training and Checkpoint Selection}
+\label{sec:training_checkpoint_selection}
+
+The training configuration follows the supplied CNN recipe
+for Light-HookNet and the single-branch CNN, while the
+TransUNet variants use a shared hybrid training recipe.
+The test set is not used for parameter updates or
+checkpoint selection.
+
+\subsection{Model Initialisation}
+\label{sec:training_initialisation}
+
+Light-HookNet and the single-branch CNN are trained without
+external pretrained weights. Deriving the single-branch
+architecture from Light-HookNet does not involve transferring
+the weights of an already trained Light-HookNet model.
+
+Both implementations initialise their standard convolutional
+weights using Kaiming normal initialisation. Batch-normalisation
+scale parameters are initialised to one and their bias parameters
+to zero. The single-branch implementation additionally sets
+the corresponding convolutional biases to zero, whereas the
+supplied Light-HookNet initialisation routine leaves them at
+their framework defaults.
+
+Scratch TransUNet is constructed without loading an external
+checkpoint. The pretrained TransUNet and FreqFusion variants
+load the \texttt{R50+ViT-B\_16.npz} checkpoint, identified in
+the model configuration as the Google ImageNet-21k pretrained
+hybrid. The transferred parameters include the CNN feature
+extractor, token projection, positional embeddings and
+Transformer encoder, while the segmentation decoder and
+output head are newly initialised.
+
+All model parameters are passed to the optimiser, allowing
+the pretrained encoder to be fine-tuned together with
+the decoder and, where present, the newly initialised
+FreqFusion modules.
+
+The CNN models receive RGB values in $[0,1]$, while
+the hybrid models apply the transformation
+$X_{\mathrm{norm}}=2X-1$ to obtain values in $[-1,1]$.
+This normalisation is identical for scratch TransUNet,
+pretrained TransUNet and the FreqFusion variant.
+
+\subsection{Training Augmentation}
+\label{sec:training_augmentation}
+
+Training uses online augmentation consisting of horizontal
+flips, vertical flips and rotations by multiples of $90^\circ$.
+In the single-branch CNN implementation, horizontal and
+vertical flips are applied independently, each with
+probability $0.5$. A rotation is applied with probability
+$0.5$, with the angle chosen from $90^\circ$, $180^\circ$
+and $270^\circ$ when selected.
+
+Each spatial transformation is applied to both the image
+and its segmentation mask, preserving the square patch
+dimensions without requiring label interpolation.
+The final hybrid runs use the corresponding
+flip-and-rotation augmentation policy. Validation and test images are processed without random training transformations.
+
+\subsection{Segmentation Loss}
+\label{sec:segmentation_loss}
+
+The BIB training objective combines weighted cross-entropy
+with a multiclass soft Dice loss. Cross-entropy evaluates the
+predicted class at each pixel, while Dice measures the overlap
+between predicted and reference regions.
+
+Let $P_{i,k}(p)$ denote the softmax probability
+for class $k$ at pixel $p$ in image $i$, where
+$K$ is the number of classes.
+
+For a training batch containing $B$ images,
+weighted cross-entropy is calculated as
+\begin{equation}
+    \mathcal{L}_{\mathrm{CE}}
+    =
+    -
+    \frac{
+        \displaystyle
+        \sum_{i=1}^{B}
+        \sum_{p\in\Omega}
+        w_{y_i(p)}
+        \log P_{i,y_i(p)}(p)
+    }{
+        \displaystyle
+        \sum_{i=1}^{B}
+        \sum_{p\in\Omega}
+        w_{y_i(p)}
+    },
+    \label{eq:weighted_cross_entropy}
+\end{equation}
+where $\Omega$ is the set of pixel positions,
+$y_i(p)$ is the reference class, and $w_{y_i(p)}$
+is its assigned weight.
+
+The denominator follows PyTorch's weighted cross-entropy formulation.
+It normalises by the sum of the reference-class weights
+rather than simply by the number of pixels.
+
+For BIB, the class-weight vector is
+\begin{equation}
+    \mathbf{w}
+    =
+    [0.1,\;1,\;2,\;2,\;2,\;1],
+\end{equation}
+in the order background, main text, decoration, title,
+chapter heading and paratext.
+These weights are fixed across all BIB manuscripts.
+The lower background weight reduces its
+contribution to cross-entropy, while higher
+weights increase the penalty for errors in
+selected document classes.
+
+For the Dice term, let $Y_{i,k}(p)$ be the one-hot reference
+label: it is one when pixel $p$ belongs to class $k$ and zero
+otherwise. The soft Dice score for one image and class is
+\begin{equation}
+    d_{i,k}
+    =
+    \frac{
+        2\displaystyle\sum_{p\in\Omega}
+        P_{i,k}(p)Y_{i,k}(p)+\epsilon
+    }{
+        \displaystyle\sum_{p\in\Omega}P_{i,k}(p)
+        +
+        \displaystyle\sum_{p\in\Omega}Y_{i,k}(p)
+        +\epsilon
+    },
+    \qquad
+    \epsilon=10^{-5}.
+    \label{eq:training_soft_dice}
+\end{equation}
+
+
+The Dice loss formulation sums the per-image losses across the batch and averages across classes:
+\begin{equation}
+    \mathcal{L}_{\mathrm{Dice}}
+    =
+    \frac{1}{K}
+    \sum_{k=0}^{K-1}
+    \sum_{i=1}^{B}
+    (1-d_{i,k}).
+    \label{eq:legacy_sum_dice}
+\end{equation}
+
+This distinction matters because the batch dimension is summed,
+not averaged. For a similar distribution of per-image errors,
+a larger batch produces a larger Dice contribution relative
+to cross-entropy. The final incomplete training batch is retained,
+so its Dice contribution can have a different scale from that
+of a full batch.
+
+The segmentation loss is
+\begin{equation}
+    \mathcal{L}_{\mathrm{seg}}
+    =
+    \mathcal{L}_{\mathrm{CE}}
+    +
+    \mathcal{L}_{\mathrm{Dice}}.
+    \label{eq:combined_segmentation_loss}
+\end{equation}
+
+Both terms have an explicit coefficient of one, although
+their numerical influence need not be equal.
+The BIB formulation includes all six classes, including
+background.
+
+For DIVA-HisDB, the same loss formulation is adapted
+to four classes using the weight vector
+\begin{equation}
+    \mathbf{w}_{\mathrm{DIVA}}
+    =
+    [0.1,\;1.5,\;2.5,\;1.0],
+\end{equation}
+in the order background, comment, decoration and main text.
+Both DIVA model variants use this weight vector and the
+same handling of ignored pixels. The Dice loss averages across the four classes while retaining the sum across images.
+
+The DIVA implementation also excludes pixels assigned the
+designated ignore label. For image $i$, the valid pixel set is
+\begin{equation}
+    \Omega_i^{\mathrm{valid}}
+    =
+    \left\{
+        p \mid y_i(p) \neq \texttt{IGNORE\_INDEX}
+    \right\}.
+\end{equation}
+
+Ignored pixels are excluded from both loss
+calculations and are not treated as background.
+A batch containing no valid pixels returns zero loss.
+
+\subsection{Auxiliary Supervision in the Single-Branch CNN}
+\label{sec:cnn_auxiliary_supervision}
+
+The single-branch CNN produces auxiliary predictions at
+$28 \times 28$, $56 \times 56$ and $112 \times 112$,
+in addition to its final $224 \times 224$ output.
+
+
+For each auxiliary prediction, the reference mask is
+resized to the corresponding output dimensions using
+nearest-neighbour interpolation.
+
+The same segmentation-loss function is applied to each output:
+\begin{equation}
+    \mathcal{L}_{\mathrm{CNN}}
+    =
+    \mathcal{L}_{\mathrm{seg}}^{224}
+    +
+    0.5
+    \left(
+        \mathcal{L}_{\mathrm{seg}}^{28}
+        +
+        \mathcal{L}_{\mathrm{seg}}^{56}
+        +
+        \mathcal{L}_{\mathrm{seg}}^{112}
+    \right).
+    \label{eq:cnn_auxiliary_loss}
+\end{equation}
+
+The superscripts identify the output resolution.
+
+This retains the target-side auxiliary weighting of
+the supplied CNN training recipe while removing the
+context-branch prediction and its associated objective.
+
+The TransUNet implementation and its FreqFusion variant
+produce only the final segmentation prediction.
+Their training objective therefore uses
+Equation~\ref{eq:combined_segmentation_loss}
+without the additional terms in
+Equation~\ref{eq:cnn_auxiliary_loss}.
+
+Validation of the single-branch CNN also uses only its final
+output. Its training loss and validation loss consequently
+summarise different quantities. In addition, the training
+batch size is 16 whereas validation uses one patch at a time.
+Because the Dice term is batch-summed, the numerical scales
+of these losses should not be interpreted as directly
+equivalent.
+
+\subsection{Optimisation and Training Budget}
+\label{sec:optimisation_settings}
+
+The models use AdamW optimisation with an exponential
+learning-rate schedule. Table~\ref{tab:training_settings}
+summarises the configured training budgets and learning rates.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Optimisation settings and intended training budgets. Hybrid settings apply to both BIB and DIVA experiments.}
+    \label{tab:training_settings}
+    \begin{tabular}{@{}p{0.38\textwidth}rrrr@{}}
+        \toprule
+        Model
+        & Epochs
+        & Batch
+        & Initial LR
+        & $\gamma$ \\
+        \midrule
+        Light-HookNet
+        & 200 & 16 & $10^{-3}$ & 0.99 \\
+        Single-branch CNN
+        & 200 & 16 & $10^{-3}$ & 0.99 \\
+        TransUNet
+        & 200 & 16 & $10^{-4}$ & 0.995 \\
+        TransUNet with FreqFusion
+        & 200 & 16 & $10^{-4}$ & 0.995 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The single-branch CNN and hybrid scripts explicitly set
+AdamW weight decay to $0.01$. Training patches are shuffled
+between epochs, and the loaders retain the final batch
+when its size is smaller than 16.
+
+The learning rate is multiplied by $\gamma$ after
+each completed epoch.
+
+The CNN settings follow the supplied reference recipe,
+whereas the hybrid recipe uses a smaller initial
+learning rate for fine-tuning. The same hybrid settings
+are retained for scratch TransUNet to avoid changing
+the optimisation procedure when comparing initialisation.
+The training settings are not optimised
+separately for each architecture.
+
+Equal epoch counts do not imply equal numbers
+of parameter updates across full-data, few-shot
+and DIVA experiments. For $N$ training patches
+and batch size $B$, each epoch contains
+$\lceil N/B\rceil$ batches.
+
+\subsection{Validation and Checkpoint Selection}
+\label{sec:checkpoint_selection}
+\label{sec:validation_evaluation}
+
+Validation is performed after each completed training epoch.
+The model is placed in evaluation mode and gradients are
+disabled. Validation patches are processed without shuffling
+or random training augmentation.
+
+For the single-branch CNN and hybrid implementations,
+checkpoint selection uses the mean page-level IoU
+returned by the validation procedure. Patch predictions
+are reconstructed into validation pages according to
+Section~\ref{sec:prediction_reconstruction}.
+
+For BIB, the validation implementation calculates IoU
+for all six classes on each reconstructed page, assigning
+zero to classes with an empty union. The class scores
+are averaged before calculating the mean across pages:
+\begin{equation}
+    S_{\mathrm{val}}
+    =
+    \frac{1}{N_{\mathrm{val}}}
+    \sum_{p=1}^{N_{\mathrm{val}}}
+    \left(
+        \frac{1}{6}
+        \sum_{c=0}^{5}
+        \mathrm{IoU}_{p,c}
+    \right).
+    \label{eq:bib_validation_selection}
+\end{equation}
+
+For DIVA-HisDB, both hybrid variants use the same
+page-averaging principle with four classes, including
+background. Classes with zero union are assigned
+an IoU of zero.
+
+The BIB validation score differs from the final BIB evaluation,
+which pools pixel counts across test pages and averages
+over the active classes defined in
+Section~\ref{sec:bib_final_evaluation}.
+
+The checkpoint \texttt{best.pt} is updated
+only when the validation score strictly
+improves and is used for final test inference.
+
+Interrupted DIVA training jobs resume from saved
+model, optimiser, scheduler and random-generator
+states, preserving the intended total training
+budget.
+
+\subsection{Randomness and Execution Environment}
+\label{sec:training_reproducibility}
+
+The reported experiments use seed 123 for the Python, NumPy and PyTorch random generators.
+The hybrid data loaders additionally use seeded
+generators and worker initialisation for shuffling
+and random data-loading operations.
+
+The supplied CNN recipe enables cuDNN benchmarking and does
+not enforce deterministic convolution selection.
+The hybrid recipe disables benchmarking, requests deterministic
+operations where available, and permits operations for which no deterministic implementation is available. Bit-for-bit reproducibility is therefore not guaranteed.
+
+Each training job requests one NVIDIA A40 GPU and eight CPU
+workers. The scripts use an Apptainer container based on
+PyTorch 2.5.1 with CUDA 12.4 and cuDNN 9.
+Run configuration files and training histories record the
+selected settings, data identities and checkpoint scores.
+
+The reported experiments use a single random
+seed and do not estimate variability across
+repeated training runs.
+
+\section{Evaluation Protocol}
+\label{sec:evaluation_protocol}
+
+Evaluation is performed on reconstructed page predictions,
+allowing the predicted document regions to be assessed
+within their page layout.
+
+U-DIADS-Bib and DIVA-HisDB are evaluated separately.
+Their annotation schemes, evaluation software and score
+aggregation procedures differ. Comparisons between model
+variants therefore use the same evaluation procedure
+within each dataset.
+
+\subsection{From Patch Predictions to Page Predictions}
+\label{sec:prediction_reconstruction}
+
+For each input patch, the predicted class label is
+obtained from the output logits:
+\begin{equation}
+    \hat{y}(u,v)
+    =
+    \operatorname*{arg\,max}_{c \in \{0,\ldots,K-1\}}
+    z_c(u,v),
+    \label{eq:prediction_argmax}
+\end{equation}
+where $z_c(u,v)$ is the logit for class $c$ at pixel
+position $(u,v)$, with $K=6$ for U-DIADS-Bib and
+$K=4$ for DIVA-HisDB.
+
+Patch predictions are assigned to their source pages
+using the page identifier and patch index stored in
+their filenames. Their positions follow the extraction
+grid described in Section~\ref{sec:preprocessing_patches}.
+Before reconstruction, the implementation checks that
+the expected patches are available and that their
+indices are complete and unique.
+
+In the BIB reconstruction implementation, the outermost
+pixel of each $224 \times 224$ prediction is discarded.
+The remaining $222 \times 222$ region is copied into
+the corresponding position on the padded page canvas.
+For an extraction window beginning at $(x_j,y_j)$,
+the retained prediction begins at
+\begin{equation}
+    (x_j + 113,\; y_j + 113).
+    \label{eq:patch_reconstruction_position}
+\end{equation}
+The offset consists of the $112$-pixel displacement
+from the extraction-window origin to the central
+target patch, followed by the discarded one-pixel
+prediction border.
+
+Reconstruction copies discrete class labels.
+It does not average probabilities from neighbouring
+patches. Canvas pixels that are not filled by the
+retained predictions remain background. This includes
+the narrow gaps between neighbouring retained regions.
+
+The final BIB evaluator compares the complete
+reconstructed canvas with the corresponding padded
+ground-truth mask.
+
+For DIVA-HisDB, the complete $224 \times 224$
+prediction patches are placed into the padded page
+with an offset of 112 pixels in both directions
+relative to the extraction-window origin. No border
+pixels are removed, and no overlap averaging is
+performed. The reconstructed prediction is then
+cropped to the original page dimensions before
+Java evaluation.
+
+\subsection{Segmentation Metrics}
+\label{sec:segmentation_metrics}
+
+The evaluation reports precision, recall, F1 score
+and intersection over union.
+
+For a class $c$, true positives $\mathrm{TP}_c$
+are pixels correctly assigned to that class.
+False positives $\mathrm{FP}_c$ are pixels assigned
+to $c$ whose ground-truth label is different.
+False negatives $\mathrm{FN}_c$ are ground-truth
+pixels of class $c$ assigned to another class.
+
+Precision $P_c$, recall $R_c$, F1 score $F_{1,c}$
+and intersection over union $\mathrm{IoU}_c$ are
+calculated as
+\begin{equation}
+    \begin{aligned}
+        P_c &=
+        \frac{\mathrm{TP}_c}
+        {\mathrm{TP}_c+\mathrm{FP}_c},
+        &R_c =
+        \frac{\mathrm{TP}_c}
+        {\mathrm{TP}_c+\mathrm{FN}_c},
+        \\
+        F_{1,c} &=
+        \frac{2\mathrm{TP}_c}
+        {2\mathrm{TP}_c+\mathrm{FP}_c+\mathrm{FN}_c},
+        &\mathrm{IoU}_c=
+        \frac{\mathrm{TP}_c}
+        {\mathrm{TP}_c+\mathrm{FP}_c+\mathrm{FN}_c}.
+    \end{aligned}
+    \label{eq:segmentation_metrics}
+\end{equation}
+
+Class-averaged metrics give equal weight to the
+included classes. For an included class set
+$\mathcal{C}$, mean intersection over union is
+\begin{equation}
+    \mathrm{mIoU}
+    =
+    \frac{1}{|\mathcal{C}|}
+    \sum_{c \in \mathcal{C}} \mathrm{IoU}_c.
+    \label{eq:eval_macro_iou}
+\end{equation}
+Macro precision, recall and F1 are calculated by
+averaging their respective class scores.
+In particular, macro F1 is the average of the
+individual class F1 scores; it is not calculated
+from macro precision and macro recall.
+
+
+\subsection{Final Evaluation on U-DIADS-Bib}
+\label{sec:bib_final_evaluation}
+
+The final BIB evaluation uses the adapted DIADS
+evaluation script. Before calculating scores,
+the script checks that prediction and ground-truth
+folders contain the same page filenames and that
+each paired image has matching dimensions.
+Mask colours are converted to the six class
+identifiers used during training.
+
+For each page, the evaluator constructs a confusion
+matrix whose rows represent ground-truth classes
+and whose columns represent predicted classes.
+These matrices are summed across all test pages:
+\begin{equation}
+    \mathbf{C}
+    =
+    \sum_{p=1}^{N_{\mathrm{test}}} \mathbf{C}^{(p)},
+    \label{eq:bib_pooled_confusion}
+\end{equation}
+where $\mathbf{C}^{(p)}$ is the confusion matrix
+of test page $p$.
+
+Class metrics are calculated from the pooled
+confusion matrix rather than averaged across
+individual test pages.
+
+The macro average includes every class present
+in either the ground truth or the predictions:
+\begin{equation}
+    \mathcal{C}_{\mathrm{active}}
+    =
+    \left\{
+        c \;\middle|\;
+        \sum_j C_{cj}+\sum_i C_{ic}>0
+    \right\}.
+    \label{eq:bib_active_classes}
+\end{equation}
+A class absent from both is excluded from the
+macro average. If a class is absent from the
+ground truth but is predicted by the model,
+it remains included and receives a zero overlap
+score. Undefined divisions are assigned zero
+in the implementation. Background is included
+when present.
+
+For Syr341, the chapter-heading class is
+included in the final macro average only
+if the model predicts it.
+
+\subsection{Evaluation on DIVA-HisDB}
+\label{sec:diva_final_evaluation}
+\label{sec:diva_metric_aggregation}
+
+DIVA-HisDB predictions are evaluated using
+the unchanged Java evaluator
+\nolinkurl{LayoutAnalysisEvaluator.jar}.
+A Python wrapper prepares its inputs and collects
+its per-page JSON results. The same procedure
+is used for pretrained TransUNet with and without
+FreqFusion.
+
+Before evaluation, the wrapper checks page
+identifiers, padding geometry and agreement
+between the original and padded ground-truth
+labels. Ignored pixels are excluded from the
+label comparison. Evaluation stops if any
+of these checks fail.
+
+Each reconstructed prediction is cropped using
+the verified offsets:
+\begin{equation}
+    \hat{Y}_{\mathrm{original}}
+    =
+    \hat{Y}_{\mathrm{padded}}
+    [t:t+H,\; l:l+W],
+    \label{eq:diva_unpadding}
+\end{equation}
+where $l$ and $t$ are the left and top padding
+amounts. The cropped class labels are then
+encoded in the blue-channel class-bit format
+accepted by the Java evaluator.
+
+The supplied DIVA-HisDB ground-truth masks use a
+four-colour representation with one class per pixel.
+These labels are converted into the input format
+required by the original Java evaluator. Boundary
+and overlapping-label information unavailable in
+the supplied masks is not reconstructed.
+
+Both DIVA models use the same converted
+annotations. Differences in annotation
+representation must be considered when
+comparing their scores with published results.
+
+The Java evaluator is run separately for each test page.
+The wrapper collects its full-precision JSON results,
+including both class-averaged and frequency-weighted
+scores. Class inclusion and weighting within each page
+are determined by the unchanged Java evaluator.
+
+The class-averaged IoU is obtained from the
+\texttt{meanjaccardindex} output field, while
+the frequency-weighted IoU is obtained from
+\texttt{jaccardindex}.
+
+For each metric and score group, the final
+manuscript result is the arithmetic mean of
+the Java per-page values:
+\begin{equation}
+    \overline{M}_{\mathrm{DIVA}}
+    =
+    \frac{1}{N_{\mathrm{test}}}
+    \sum_{p=1}^{N_{\mathrm{test}}}
+    M^{\mathrm{Java}}_p.
+    \label{eq:diva_page_mean}
+\end{equation}
+Every test page therefore contributes equally
+to this final average. This differs from the
+pooled-pixel procedure used for final BIB scores.
+
+The wrapper requires valid metrics for every
+test page and saves the per-page scores,
+aggregate scores and evaluation configuration.
+
+
+\section{Computational Measurements}
+\label{sec:computational_measurements}
+
+Four architectures are profiled: Light-HookNet, the
+single-branch CNN, TransUNet and TransUNet with FreqFusion.
+Scratch and pretrained TransUNet share the same
+architecture and are therefore represented by one
+profiling configuration. Pretraining changes their
+initial parameter values, but not their parameter
+counts or the operations defined by the architecture.
+
+\subsection{Measurement Conditions}
+\label{sec:profiling_conditions}
+
+The profiling configurations are summarised in
+Table~\ref{tab:profiling_conditions}.
+The architectures are instantiated without loading
+trained checkpoints or downloading pretrained weights,
+using random input tensors to measure computational
+cost independently of prediction quality.
+Light-HookNet's measured cost includes the execution
+of both its target and context branches.
+
+Each architecture is loaded in a separate subprocess
+to avoid unintended imports between model directories
+and isolate process-level GPU allocations.
+TensorFloat-32 is disabled for matrix multiplication
+and cuDNN operations. Neither automatic mixed
+precision nor model compilation is used, while cuDNN
+benchmarking is enabled for all architectures.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \caption{Configuration used for architectural
+    profiling.}
+    \label{tab:profiling_conditions}
+    \begin{tabular}{lp{0.57\textwidth}}
+        \toprule
+        Setting & Configuration \\
+        \midrule
+        GPU
+        & NVIDIA A40 \\
+        Batch size
+        & 1 \\
+        Input dimensions
+        & $3 \times 224 \times 224$ per input \\
+        Light-HookNet inputs
+        & Context and target patches \\
+        Other model inputs
+        & Target patch only \\
+        Output classes
+        & Six BIB classes \\
+        Numerical precision
+        & FP32; TensorFloat-32 disabled \\
+        Model mode
+        & Evaluation; gradients disabled \\
+        Warm-up passes
+        & 25 \\
+        Timed forward passes
+        & 100 \\
+        CPU threads
+        & 8 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Before profiling, the script checks that the final
+target output has the expected dimensions
+$1 \times 6 \times 224 \times 224$ and contains
+only finite values. For the FreqFusion architecture,
+it additionally verifies that three fusion modules
+are present and that low-pass filtering, high-pass
+refinement and feature resampling are enabled.
+Forward hooks confirm that both filter generators
+and the resampling module execute at each stage.
+
+\subsection{Parameter Counts and Estimated Computation}
+\label{sec:parameter_measurement}
+\label{sec:flop_measurement}
+
+Parameter counts are obtained directly from the
+instantiated model tensors. Inference memory is
+measured separately because it includes intermediate
+feature maps and temporary tensors in addition
+to the model parameters.
+
+
+Forward-pass arithmetic is estimated using
+\texttt{fvcore} tracing with additional operator
+handlers. The counting convention assigns two
+floating-point operations to one multiply--accumulate
+operation: one multiplication and one addition.
+
+Custom handlers apply the same counting convention
+to convolutions and matrix products, while accounting
+separately for scalar and nonlinear operations.
+Approximate per-element costs of eight, four and
+five operations are used for GELU, sigmoid and
+softmax, respectively. Bilinear interpolation and
+grid sampling are estimated at seven operations
+per output element.
+
+These handlers are particularly relevant to FreqFusion,
+whose processing includes adaptive filtering,
+reductions, local similarity calculations and
+feature resampling in addition to convolutions.
+
+Tensor rearrangements and copying operations,
+such as padding, unfolding and pixel shuffling,
+are assigned zero floating-point arithmetic.
+Max-pooling comparisons are also excluded.
+These operations can nevertheless affect execution
+time and memory consumption. Coordinate calculations
+inside interpolation kernels are not fully represented
+by the interpolation estimate.
+
+The resulting GFLOPs represent estimates of
+forward-pass arithmetic rather than exact hardware
+instruction counts. The profiling output retains
+an operator-level breakdown and identifies
+unsupported operations. Results with unsupported
+operators are explicitly marked as partial estimates.
+
+\subsection{Inference Latency and GPU Memory}
+\label{sec:latency_measurement}
+\label{sec:gpu_memory_measurement}
+
+The reported inference latency is the arithmetic
+mean of 100 timed forward passes, following 25
+warm-up passes for initial execution and cuDNN
+algorithm selection. The model and inputs are already
+resident on the measurement device. GPU execution
+is synchronised before each measurement, and completion
+is awaited before recording the elapsed time.
+
+The timings measure patch-level forward passes
+only, excluding data loading, GPU transfers,
+page reconstruction, file saving and metric
+calculation.
+
+GPU memory is measured in a separate forward pass
+after the timing measurements. The script first
+records the allocated tensor memory with the
+model and inputs resident on the GPU. It then
+resets the peak-memory counter, executes a forward
+pass and records the maximum allocated memory.
+
+These values refer to memory allocated to tensors
+through PyTorch. They do not represent all memory
+reserved by the CUDA allocator or the complete
+GPU memory consumption of the process.
+Because inference disables gradient recording,
+the measurements also exclude the gradients and
+optimiser state required during training.

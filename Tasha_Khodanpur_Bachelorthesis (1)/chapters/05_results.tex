@@ -1,0 +1,1508 @@
+\chapter{Results and Discussion}
+\label{chap:05_results}
+
+\section{Overall Performance on U-DIADS-Bib}
+\label{sec:bib_overall_results}
+
+The comparison focuses primarily on mIoU, while
+precision, recall and F1 provide additional information
+about the differences between models.
+Results are reported separately for full and few-shot
+training.
+
+Table~\ref{tab:bib_full_results} presents the results obtained
+using the full training sets. The highest value for each metric
+within each manuscript is highlighted in bold.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Full-training BIB test results. Metrics include background, and the best values are shown in bold.}
+\label{tab:bib_full_results}
+\begin{tabular}{llrrrr}
+\toprule
+Manuscript & Model & Precision & Recall & F1 & mIoU \\
+\midrule
+Latin2
+ & Light-HookNet
+ & \textbf{0.9034} & 0.8744 & 0.8871 & 0.8031 \\
+ & Single-branch CNN
+ & 0.8600 & 0.8917 & 0.8719 & 0.7820 \\
+ & TransUNet scratch
+ & 0.8677 & 0.8687 & 0.8671 & 0.7727 \\
+ & TransUNet pretrained
+ & 0.8822 & 0.8697 & 0.8748 & 0.7859 \\
+ & TransUNet + FreqFusion
+ & 0.8972 & \textbf{0.8995} & \textbf{0.8974}
+ & \textbf{0.8192} \\
+\midrule
+Latin14396
+ & Light-HookNet
+ & 0.9083 & \textbf{0.9162} & \textbf{0.9113}
+ & \textbf{0.8469} \\
+ & Single-branch CNN
+ & \textbf{0.9106} & 0.8804 & 0.8906 & 0.8184 \\
+ & TransUNet scratch
+ & 0.8781 & 0.8781 & 0.8734 & 0.7927 \\
+ & TransUNet pretrained
+ & 0.8853 & 0.8887 & 0.8859 & 0.8087 \\
+ & TransUNet + FreqFusion
+ & 0.8879 & 0.9030 & 0.8939 & 0.8215 \\
+\midrule
+Latin16746
+ & Light-HookNet
+ & \textbf{0.9257} & \textbf{0.9496} & \textbf{0.9373}
+ & \textbf{0.8847} \\
+ & Single-branch CNN
+ & 0.9201 & 0.9293 & 0.9240 & 0.8630 \\
+ & TransUNet scratch
+ & 0.9016 & 0.9111 & 0.9054 & 0.8339 \\
+ & TransUNet pretrained
+ & 0.9198 & 0.9358 & 0.9276 & 0.8682 \\
+ & TransUNet + FreqFusion
+ & 0.9135 & 0.9393 & 0.9260 & 0.8657 \\
+\midrule
+Syr341
+ & Light-HookNet
+ & \textbf{0.8475} & 0.7941 & 0.8181 & 0.7163 \\
+ & Single-branch CNN
+ & 0.7771 & 0.7870 & 0.7769 & 0.6737 \\
+ & TransUNet scratch
+ & 0.8126 & 0.8104 & 0.8062 & 0.7070 \\
+ & TransUNet pretrained
+ & 0.7961 & 0.8485 & 0.8147 & 0.7122 \\
+ & TransUNet + FreqFusion
+ & 0.8436 & \textbf{0.8596} & \textbf{0.8506}
+ & \textbf{0.7585} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{minipage}{0.97\textwidth}
+\footnotesize
+Scores are calculated from pixel counts pooled across the
+30 test pages of each manuscript, followed by averaging across
+classes. Six classes are included for the Latin manuscripts.
+For Syr341, the chapter-heading class has no ground-truth or
+predicted pixels and is excluded from the macro average,
+leaving five classes.
+\end{minipage}
+\end{table}
+
+
+Under full training, TransUNet + FreqFusion achieves
+the highest mIoU on Latin2 and Syr341, while
+Light-HookNet leads on Latin14396 and Latin16746.
+The advantage of FreqFusion over Light-HookNet is
+particularly pronounced on Syr341, where the difference
+is approximately 4.2 percentage points, compared with
+1.6 on Latin2.
+
+Latin16746 is the only evaluated BIB setting in which
+adding FreqFusion reduces mIoU relative to pretrained
+TransUNet, although the decrease is small.
+
+
+Table~\ref{tab:bib_fewshot_results} presents the corresponding
+results under few-shot training. Each experiment uses the same
+test pages as its full-training counterpart, allowing the
+results to be compared on a common test set.
+
+
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Few-shot BIB test results. Metrics include background, and the best values are shown in bold.}
+\label{tab:bib_fewshot_results}
+\begin{tabular}{llrrrr}
+\toprule
+Manuscript & Model & Precision & Recall & F1 & mIoU \\
+\midrule
+Latin2FS
+ & Light-HookNet
+ & 0.8368 & \textbf{0.8498} & \textbf{0.8395}
+ & \textbf{0.7347} \\
+ & Single-branch CNN
+ & \textbf{0.8615} & 0.8202 & 0.8371 & 0.7310 \\
+ & TransUNet scratch
+ & 0.8135 & 0.7501 & 0.7761 & 0.6538 \\
+ & TransUNet pretrained
+ & 0.7870 & 0.7797 & 0.7799 & 0.6718 \\
+ & TransUNet + FreqFusion
+ & 0.8186 & 0.7788 & 0.7839 & 0.6855 \\
+\midrule
+Latin14396FS
+ & Light-HookNet
+ & \textbf{0.8584} & \textbf{0.8791} & \textbf{0.8670}
+ & \textbf{0.7925} \\
+ & Single-branch CNN
+ & 0.8572 & 0.8676 & 0.8593 & 0.7781 \\
+ & TransUNet scratch
+ & 0.8204 & 0.8318 & 0.8219 & 0.7265 \\
+ & TransUNet pretrained
+ & 0.8278 & 0.8533 & 0.8392 & 0.7490 \\
+ & TransUNet + FreqFusion
+ & 0.8569 & 0.8463 & 0.8509 & 0.7635 \\
+\midrule
+Latin16746FS
+ & Light-HookNet
+ & \textbf{0.9065} & \textbf{0.9234} & \textbf{0.9138}
+ & \textbf{0.8476} \\
+ & Single-branch CNN
+ & 0.8862 & 0.9039 & 0.8935 & 0.8156 \\
+ & TransUNet scratch
+ & 0.8494 & 0.8163 & 0.8286 & 0.7255 \\
+ & TransUNet pretrained
+ & 0.8705 & 0.8870 & 0.8767 & 0.7874 \\
+ & TransUNet + FreqFusion
+ & 0.8964 & 0.8803 & 0.8879 & 0.8057 \\
+\midrule
+Syr341FS
+ & Light-HookNet
+ & 0.7426 & 0.7495 & 0.7375 & 0.6273 \\
+ & Single-branch CNN
+ & 0.7275 & 0.6843 & 0.6940 & 0.5775 \\
+ & TransUNet scratch
+ & 0.6571 & 0.5742 & 0.6029 & 0.5295 \\
+ & TransUNet pretrained
+ & 0.7724 & 0.7755 & 0.7626 & 0.6499 \\
+ & TransUNet + FreqFusion
+ & \textbf{0.7810} & \textbf{0.7855} & \textbf{0.7775}
+ & \textbf{0.6700} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{minipage}{0.97\textwidth}
+\footnotesize
+FS denotes few-shot training. Each setting uses the same
+30 test pages as its corresponding full-training experiment.
+Scores use the same pooling and class-averaging procedure
+as Table~\ref{tab:bib_full_results}, including five classes
+for Syr341FS and six for the Latin manuscripts.
+\end{minipage}
+\end{table}
+
+Under few-shot training, Light-HookNet achieves the
+highest mIoU on all three Latin manuscripts, followed
+by the single-branch CNN. The difference is particularly
+small on Latin2FS, where the single-branch CNN trails
+Light-HookNet by only 0.37 percentage points while
+achieving the highest precision.
+
+Syr341FS shows a different ranking. FreqFusion achieves
+the highest values for all four metrics, followed in
+mIoU by pretrained TransUNet and Light-HookNet.
+Its mIoU exceeds that of Light-HookNet by
+4.27 percentage points. Syr341 is therefore the only
+manuscript on which FreqFusion exceeds Light-HookNet
+under both full and few-shot training.
+
+Comparing the two pretrained hybrid models directly,
+FreqFusion improves mIoU in seven of the eight evaluated
+settings. Under full training, the largest improvement
+occurs on Syr341, at approximately 4.6 percentage
+points, followed by Latin2 and Latin14396 with gains
+of approximately 3.3 and 1.3 percentage points.
+The score on Latin16746 decreases by 0.25 percentage
+points. Under few-shot training, FreqFusion improves
+mIoU on all four manuscripts, with gains ranging
+from 1.37 to 2.01 percentage points.
+
+Among all five model variants, Light-HookNet achieves
+the highest mIoU in five settings, while TransUNet
++ FreqFusion leads in the remaining three.
+Neither standard TransUNet variant achieves the
+highest mIoU in any evaluated setting.
+
+Figure~\ref{fig:bib_model_comparison} illustrates
+the predictions of all five models on a test page
+from Latin14396, allowing a direct visual comparison
+with the ground truth.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]
+        {bib_comparison_latin14396_264.pdf}
+    \caption{Qualitative comparison of the five
+    evaluated models on test page 264 of Latin14396
+    under full training. The thin gridlines in the
+    predicted masks are reconstruction artefacts,
+    as discussed in
+    Section~\ref{sec:reconstruction_consistency}.}
+    \label{fig:bib_model_comparison}
+\end{figure}
+
+The aggregate scores do not show whether all
+document classes benefit equally from FreqFusion.
+The following analyses examine the effects of
+initialisation, training-data availability and
+class-specific errors.                        
+
+\FloatBarrier
+\section{Effect of Pretraining and Reduced Training Data}
+\label{sec:pretraining_fewshot}
+
+This section examines the effects of pretrained
+initialisation and reduced training data. All differences in this section are reported
+in percentage points of mIoU.
+
+\subsection{Effect of Pretrained Initialisation}
+\label{sec:pretraining_results}
+
+
+Table~\ref{tab:pretraining_gain} reports the difference
+between pretrained and scratch TransUNet for each
+manuscript. A positive value indicates a higher mIoU
+with pretrained initialisation.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{10pt}
+    \caption{mIoU gains from pretrained TransUNet initialisation, calculated from unrounded scores and expressed in percentage points. Larger gains are shown in bold.}
+    \label{tab:pretraining_gain}
+    \begin{tabular}{lrr}
+        \toprule
+        Manuscript & Full training & Few-shot training \\
+        \midrule
+        Latin2     & +1.32 & \textbf{+1.80} \\
+        Latin14396 & +1.61 & \textbf{+2.25} \\
+        Latin16746 & +3.43 & \textbf{+6.18} \\
+        Syr341     & +0.51 & \textbf{+12.04} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+Pretrained initialisation improves test mIoU in every
+evaluated setting, with gains ranging from 0.51 to
+3.43 percentage points under full training.
+The benefit is larger under few-shot training for all
+four manuscripts, particularly for Latin16746 and
+Syr341.
+
+Syr341 shows the strongest change between the two
+training conditions. Although the improvement from
+pretraining is small with the full training set,
+few-shot mIoU increases from 0.5295 to 0.6499,
+corresponding to a gain of 12.04 percentage points.
+
+\subsection{Effect of Few-Shot Training}
+\label{sec:fewshot_results}
+
+The second comparison examines how much each model's
+mIoU decreases when moving from full to few-shot training.
+Table~\ref{tab:fewshot_drop} reports the full-training
+score minus the corresponding few-shot score.
+A smaller value indicates a smaller decrease on the
+common test set.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{mIoU decrease from full to few-shot training, in percentage points. Smallest decreases are shown in bold.}
+    \label{tab:fewshot_drop}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Manuscript
+        & \shortstack{Light-\\HookNet}
+        & \shortstack{Single-branch\\CNN}
+        & \shortstack{TransUNet\\scratch}
+        & \shortstack{TransUNet\\pretrained}
+        & \shortstack{TransUNet\\+ FreqFusion} \\
+        \midrule
+        Latin2
+        & 6.84 & \textbf{5.10} & 11.89 & 11.41 & 13.37 \\
+        Latin14396
+        & 5.43 & \textbf{4.03} & 6.61 & 5.97 & 5.80 \\
+        Latin16746
+        & \textbf{3.71} & 4.74 & 10.84 & 8.08 & 6.01 \\
+        Syr341
+        & 8.90 & 9.62 & 17.75 & \textbf{6.22} & 8.85 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+All five models obtain lower mIoU scores under
+few-shot training, although the magnitude of the
+decrease differs between manuscripts and architectures.
+The single-branch CNN is least affected on Latin2
+and Latin14396, while Light-HookNet shows the smallest
+decrease on Latin16746 and pretrained TransUNet on
+Syr341.
+
+Scratch TransUNet shows the largest decrease on three
+of the four manuscripts, reaching 17.75 percentage
+points on Syr341. Pretrained TransUNet is less affected
+than its scratch counterpart on every manuscript,
+which is consistent with the larger pretraining gains
+observed under few-shot training.
+
+FreqFusion does not consistently reduce the loss
+associated with fewer training pages. The decrease
+is smaller than that of pretrained TransUNet on
+Latin14396 and Latin16746, but larger on Latin2
+and Syr341.
+
+A larger decrease does not necessarily mean a lower
+few-shot score than another model. On Syr341, for
+example, FreqFusion loses 8.85 percentage points,
+compared with 6.22 for pretrained TransUNet.
+Nevertheless, FreqFusion still achieves the higher
+few-shot mIoU because its full-training score is also
+higher. The full-to-few-shot difference should therefore
+be considered alongside the final scores reported
+in Section~\ref{sec:bib_overall_results}.
+
+\section{Class-Level Performance and Error Analysis}
+\label{sec:class_results}
+\label{sec:error_analysis}
+
+\subsection{Overview of Class-Level Performance}
+
+The aggregate results can combine opposing changes
+in individual document classes. To identify which
+regions contribute to these differences,
+Figures~\ref{fig:class_iou_group1}
+and~\ref{fig:class_iou_group2} compare the class IoUs
+obtained from pixel counts pooled across the test
+pages of each manuscript.
+
+Background is included alongside the foreground
+classes. The chapter-heading class is omitted for
+Syr341 because it has neither ground-truth nor
+predicted pixels in the evaluated results.
+
+\begin{figure}[H]
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.37\textheight,
+            keepaspectratio
+        ]{figures/bib_class_iou_latin2.pdf}
+        \caption{Latin2.}
+        \label{fig:class_latin2}
+    \end{subfigure}
+
+    \medskip
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.37\textheight,
+            keepaspectratio
+        ]{figures/bib_class_iou_latin14396.pdf}
+        \caption{Latin14396.}
+        \label{fig:class_latin14396}
+    \end{subfigure}
+
+    \caption{Class IoUs for Latin2 and Latin14396
+    under full and few-shot training.}
+    \label{fig:class_iou_group1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.37\textheight,
+            keepaspectratio
+        ]{figures/bib_class_iou_latin16746.pdf}
+        \caption{Latin16746.}
+        \label{fig:class_latin16746}
+    \end{subfigure}
+
+    \medskip
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            height=0.37\textheight,
+            keepaspectratio
+        ]{figures/bib_class_iou_syr341.pdf}
+        \caption{Syr341.}
+        \label{fig:class_syr341}
+    \end{subfigure}
+
+    \caption{Class IoUs for Latin16746 and Syr341 under full and few-shot training. The absent heading class is omitted for Syr341.}
+    \label{fig:class_iou_group2}
+\end{figure}
+
+The class-level results show that FreqFusion does
+not affect all document regions equally.
+Heading segmentation improves on some manuscripts
+under full training but deteriorates under few-shot
+training. Decoration and title segmentation show
+particularly strong gains on Syr341.
+
+Light-HookNet retains an advantage across several
+classes on the Latin manuscripts. Under full
+training on Latin14396 and Latin16746, it achieves
+higher IoUs than FreqFusion for every class.
+Under few-shot training on Latin16746, adding
+FreqFusion increases decoration IoU from 0.7880
+for pretrained TransUNet to 0.8793.
+In the same setting, FreqFusion also achieves
+the highest title IoU among the five models.
+
+Since the included document classes contribute
+equally to the macro average, improvements in
+relatively small regions can noticeably affect
+mIoU even when main-text segmentation changes
+very little. The following analyses therefore
+examine heading classification, decoration recovery
+and the competing classification errors behind
+the aggregate results.
+
+\subsection{Chapter-Heading Classification}
+\label{sec:class_confusions}
+
+The effect of FreqFusion on chapter-heading
+segmentation differs between the full and few-shot
+training conditions. On full Latin2, FreqFusion
+increases heading IoU from 0.6179 to 0.7509 relative
+to pretrained TransUNet, also exceeding Light-HookNet's
+score of 0.6849. Under few-shot training, however,
+its heading IoU falls to 0.2084, below pretrained
+TransUNet at 0.2694 and all other evaluated models.
+The single-branch CNN achieves the highest heading
+IoU in this setting, at 0.6287.
+
+A similar reversal occurs on Latin14396, where
+FreqFusion improves heading IoU under full training
+but reduces it under few-shot training. On Latin16746,
+heading IoU decreases under both training conditions,
+with a more pronounced reduction from 0.7466 to
+0.6708 under few-shot training. FreqFusion therefore does not consistently improve heading segmentation, particularly under few-shot training.
+
+To examine the errors behind these scores, the
+confusion matrices are normalised by ground-truth
+class, with rows representing ground-truth labels
+and columns representing predictions. The diagonal
+entries therefore describe class recall rather than
+IoU. Assignments to background indicate missed
+foreground pixels, while assignments to other
+document classes indicate incorrect classification.
+
+Figure~\ref{fig:confusion_latin2} compares the
+class assignments obtained with Light-HookNet,
+pretrained TransUNet and FreqFusion under both
+training conditions.
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figures/bib_confusion_latin2.pdf}
+    \caption{Row-normalised confusion matrices for Latin2 under full training (top) and few-shot training (bottom). Values are percentages of ground-truth pixels. BG: background; Main: main text; Decor.: decoration; Heading: chapter heading; Para.: paratext.}
+    \label{fig:confusion_latin2}
+\end{figure}
+
+
+On full Latin2, FreqFusion reduces the proportion
+of chapter-heading pixels incorrectly assigned to
+main text from 21.33\% to 1.72\%.
+Under few-shot training, this error instead increases
+from 55.83\% to 66.40\%.
+The dominant heading error of the two pretrained
+hybrid models under few-shot training is therefore
+incorrect document-class assignment rather than
+simply predicting background.
+
+
+Table~\ref{tab:heading_main_confusion} extends this
+comparison to the other Latin manuscripts. It reports
+only the proportion of ground-truth heading pixels
+predicted as main text, allowing this particular
+error to be compared across settings.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \caption{Percentage of ground-truth chapter-heading pixels incorrectly classified as main text.}
+    \label{tab:heading_main_confusion}
+    \begin{tabular}{lrrr}
+        \toprule
+        Manuscript
+        & \shortstack{Light-\\HookNet}
+        & \shortstack{TransUNet\\pretrained}
+        & \shortstack{TransUNet\\+ FreqFusion} \\
+        \midrule
+        Latin2       & 11.58 & 21.33 & 1.72 \\
+        Latin2FS     & 10.89 & 55.83 & 66.40 \\
+        Latin14396   & 0.02  & 8.66  & 2.02 \\
+        Latin14396FS & 0.53  & 7.59  & 17.33 \\
+        Latin16746   & 0.59  & 2.58  & 2.09 \\
+        Latin16746FS & 1.11  & 3.45  & 17.62 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Relative to pretrained TransUNet, FreqFusion
+reduces heading-to-main-text assignments on all
+three Latin manuscripts under full training,
+whereas it increases this error under few-shot
+training.
+
+The qualitative examples presented in this section
+are selected to illustrate the observed error patterns
+rather than to represent a random sample of test pages.
+
+Figure~\ref{fig:example_latin2_251} compares the
+same Latin2 page under full and few-shot training.
+The ground truth labels the two columns of text
+primarily as chapter headings, shown in green.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]
+        {figures/bib_example_latin2_251_no_miou.pdf}
+        \caption{Full training.}
+    \end{subfigure}
+
+    \medskip
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]
+        {figures/bib_example_latin2fs_251_no_miou.pdf}
+        \caption{Few-shot training.}
+    \end{subfigure}
+    \caption{Predictions for Latin2 page 251 under full and few-shot training. Green denotes chapter headings and magenta denotes main text.}
+    \label{fig:example_latin2_251}
+\end{figure}
+
+Under full training, pretrained TransUNet incorrectly
+labels substantial parts of the heading text as
+main text. FreqFusion assigns the heading label
+to more of these lines. Under few-shot training,
+however, the FreqFusion prediction labels almost
+all of the two columns as main text. Light-HookNet
+and the single-branch CNN retain more of the
+correct heading classification.
+
+The text is largely detected, but its document
+role is incorrectly classified.
+
+\subsubsection{Representation of Classes in the Training Data}
+\label{sec:training_class_representation}
+
+The number of training patches alone does not
+indicate how many examples are available for
+each document class. Less frequent classes may
+occur in several patches that originate from
+only a small number of source pages.
+
+Figure~\ref{fig:training_class_shares} shows
+the proportion of training-mask pixels belonging
+to each foreground class before augmentation.
+Background is omitted from the bars so that
+the smaller classes remain visible.
+
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figures/bib_training_class_shares.pdf}
+    \caption{Foreground-class shares of all training-mask pixels across the eight settings. Background is omitted.}
+    \label{fig:training_class_shares}
+\end{figure}
+Background accounts for between 86.54\% and 94.84\%
+of training-mask pixels across the eight settings,
+while titles, headings and paratext generally occupy
+much smaller proportions. Relative pixel frequency,
+however, does not directly describe the absolute
+amount or diversity of the available training
+examples.
+
+For example, the proportion of heading pixels
+increases from approximately 0.44\% on Latin14396
+to 1.45\% on Latin14396FS, although the absolute
+heading-pixel counts remain unchanged.
+Table~\ref{tab:heading_training_support} therefore
+reports the absolute counts alongside the number
+of positive patches and source pages.
+
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{7pt}
+    \caption{Chapter-heading representation in the Latin training sets before augmentation. Positive patches and pages contain at least one heading pixel.}
+    \label{tab:heading_training_support}
+    \begin{tabular}{lrrr}
+        \toprule
+        Setting
+        & \shortstack{Heading\\pixels}
+        & \shortstack{Positive\\patches}
+        & \shortstack{Positive\\source pages} \\
+        \midrule
+        Latin2       & 137,746 & 57 & 3 \\
+        Latin2FS     & 29,176  & 11 & 1 \\
+        Latin14396   & 153,126 & 42 & 2 \\
+        Latin14396FS & 153,126 & 42 & 2 \\
+        Latin16746   & 281,341 & 59 & 4 \\
+        Latin16746FS & 93,431  & 19 & 1 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+For Latin2FS and Latin16746FS, all heading-positive
+training patches come from a single source page.
+The full-training sets contain heading examples
+from three and four pages, respectively.
+
+Latin14396 is an important exception.
+Its few-shot subset retains all 42 heading-positive
+patches and all 153,126 heading pixels from the
+full-training set. These patches come from the
+same two source pages. The lower heading scores observed under few-shot training therefore cannot be explained by a reduction in the number of heading-positive patches. These counts describe class representation but do not measure the diversity of training
+examples.
+
+Beyond the amount of available training data,
+the visual similarity of document classes remains
+an important difficulty. The Light-HookNet study
+identifies the distinction between main text
+and headings as a task that can require
+surrounding layout information
+\parencite{wu2025lighthooknet}.
+FreqFusion changes how features at different
+resolutions are refined and combined, but it
+does not provide a separate view of the page
+or introduce additional input context.
+Its integration therefore does not guarantee
+that visually similar text regions will
+be distinguished correctly.
+
+\subsection{Decoration Recovery and Boundary Quality}
+\label{sec:decoration_spatial_analysis}
+
+The decoration results on Syr341 provide a particularly
+clear example of the spatial improvements associated
+with FreqFusion. Under full training, decoration IoU
+increases from 0.8517 for pretrained TransUNet to
+0.9208 with FreqFusion, compared with 0.8359 for
+Light-HookNet. The improvement remains substantial
+under few-shot training, where IoU increases from
+0.7431 to 0.8181.
+
+The confusion analysis identifies a reduction in
+missed decoration pixels behind these improvements.
+Under full training, pretrained TransUNet predicts
+background for 12.60\% of decoration pixels.
+FreqFusion reduces this to 6.68\%, compared with
+15.27\% for Light-HookNet.
+Under few-shot training, the proportion decreases
+from 22.76\% to 14.98\% relative to pretrained
+TransUNet.
+
+Figure~\ref{fig:example_syr341_290} illustrates
+how the reduction in missed decoration pixels
+appears in an individual prediction under full
+training.
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figures/bib_example_syr341_290_no_miou.pdf}
+    \caption{Prediction masks for Syr341 page 290
+    under full training. Cyan denotes decoration.
+    FreqFusion recovers a more complete decoration
+    region, although some missing pixels remain.}
+    \label{fig:example_syr341_290}
+\end{figure}
+
+The ground truth contains a filled decoration
+region beneath the left text column. Light-HookNet
+and pretrained TransUNet leave substantial parts
+of this region as background or assign other
+document labels. FreqFusion produces a more
+complete cyan region, although the prediction
+still contains holes.
+
+The training-data audit provides additional context
+for the few-shot result. On Syr341FS, decoration
+occurs in 20 training patches from one source page,
+containing 518,952 pixels. The improvement is therefore observed despite the limited number of source pages containing decoration.
+
+\paragraph{Spatial analysis of decoration predictions.}
+
+While IoU measures overlap across the complete
+decoration class, it does not distinguish improvements
+near the contour from those within the region.
+The inner contour is extracted by subtracting
+a binary erosion with four-neighbour connectivity
+from the ground-truth class mask. A Euclidean
+distance transform determines the distance of each
+class pixel to this contour. Pixels within four
+pixels form the boundary-adjacent zone, while
+the remaining class pixels form the interior.
+
+Recall was calculated separately for each zone.
+It measures the proportion of ground-truth
+decoration pixels receiving the correct decoration
+label. Unlike IoU, this measurement does not
+penalise additional pixels incorrectly predicted
+as decoration.
+
+This comparison focuses on Syr341 because its
+decoration regions contain substantial interior
+areas. The shared test set contains 1,978,897
+decoration-interior pixels, approximately 96.4\%
+of all ground-truth decoration pixels, and
+73,620 pixels in the boundary-adjacent zone.
+
+Figure~\ref{fig:decoration_zone_recall} shows
+the results for all five models under full
+and few-shot training.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figures/bib_decoration_zone_recall.pdf}
+    \caption{Decoration recall on Syr341 and Syr341FS, within four pixels of the ground-truth contour and in the remaining interior.}
+    \label{fig:decoration_zone_recall}
+\end{figure}
+
+Under full training, FreqFusion correctly classifies
+93.63\% of decoration-interior pixels, compared
+with 86.43\% for pretrained TransUNet and 85.10\%
+for Light-HookNet. Under few-shot training,
+the corresponding values are 84.78\%, 75.69\%
+and 76.51\%. FreqFusion therefore recovers more
+of the genuine decoration area away from
+the outer contour in both settings.
+
+The improvement also extends to the
+boundary-adjacent zone. With full training,
+recall increases from 66.74\% for pretrained
+TransUNet to 75.15\% for FreqFusion.
+Under few-shot training, it increases from
+52.76\% to 66.63\%. The decoration gains are
+therefore present in both zones rather than
+being restricted to pixels near the boundary.
+
+A separate boundary measurement compares the
+predicted and ground-truth class contours using
+the same contour extraction procedure.
+A contour pixel is counted as matched when
+a contour pixel of the same class lies within
+the specified Euclidean distance. Matching counts
+are pooled across test pages before calculating
+boundary precision, recall and F1.
+Table~\ref{tab:decoration_boundary_f1}
+reports boundary F1 at tolerances of two,
+four and eight pixels.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \caption{Decoration boundary F1 on Syr341 and
+Syr341FS at different matching tolerances.
+Best values are shown in bold.}
+    \label{tab:decoration_boundary_f1}
+    \begin{tabular}{llrrr}
+        \toprule
+        Setting & Model & 2 pixels & 4 pixels & 8 pixels \\
+        \midrule
+        Syr341
+        & Light-HookNet
+        & 0.2102 & 0.2658 & 0.3190 \\
+        & Single-branch CNN
+        & 0.2469 & 0.3046 & 0.3507 \\
+        & TransUNet scratch
+        & 0.2553 & 0.3315 & 0.3920 \\
+        & TransUNet pretrained
+        & 0.2729 & 0.3319 & 0.3760 \\
+        & TransUNet + FreqFusion
+        & \textbf{0.3066} & \textbf{0.3650}
+        & \textbf{0.4052} \\
+        \midrule
+        Syr341FS
+        & Light-HookNet
+        & 0.1162 & 0.1636 & 0.2112 \\
+        & Single-branch CNN
+        & 0.1266 & 0.1639 & 0.1855 \\
+        & TransUNet scratch
+        & 0.1532 & 0.2059 & 0.2595 \\
+        & TransUNet pretrained
+        & 0.1971 & 0.2864 & \textbf{0.3513} \\
+        & TransUNet + FreqFusion
+        & \textbf{0.2287} & \textbf{0.2903}
+        & 0.3372 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Under full training, FreqFusion achieves the
+highest boundary F1 at all three tolerances.
+Under few-shot training, it achieves the
+highest score at two and four pixels, while
+pretrained TransUNet has the higher score
+at eight pixels.
+
+These measurements describe the final predicted
+masks, including class assignments and page
+reconstruction. They do not isolate boundary
+placement from other errors. A region assigned
+to the wrong class also loses its correct
+class-specific contour, and gaps introduced
+during reconstruction can create additional
+contours.
+
+The interior comparison is not reported for
+thin text classes with insufficient interior
+support. At the four-pixel division, the
+Latin heading masks contain no interior pixels.
+Such classes are better assessed through
+their class scores and confusion patterns
+than through an empty interior zone.
+
+The decoration benefit is more clearly described
+as improved region recovery than as uniformly
+sharper boundaries. Recovering interior pixels
+can increase overlap even when contour errors
+remain. This is consistent with FreqFusion's
+motivation of reducing intra-region inconsistency
+while retaining boundary information
+\parencite{chen2024freqfusion}.
+
+The experiments evaluate the complete module
+and cannot determine the individual contribution
+of low-pass filtering, high-pass refinement or
+offset-based resampling. The findings on Syr341
+also do not establish that FreqFusion is
+generally more effective for decoration than text.
+
+\subsection{Remaining Classification Errors}
+
+The full-training results on Latin16746 illustrate
+how improvements in one class can be outweighed
+by additional errors elsewhere.
+FreqFusion increases decoration IoU from 0.9245
+to 0.9319 and main-text IoU from 0.8884 to 0.8917.
+However, heading IoU decreases from 0.8404 to
+0.8307, while paratext IoU decreases from 0.7557
+to 0.7465. Title IoU also deteriorates slightly.
+
+The heading-confusion results in
+Table~\ref{tab:heading_main_confusion} show that
+FreqFusion reduces heading-to-main-text assignments
+slightly under full training. Nevertheless, its
+heading IoU is lower, illustrating why this single
+error category is insufficient to explain the
+complete class score.
+
+For headings on full Latin16746, recall increases
+from 92.79\% with pretrained TransUNet to 93.74\%
+with FreqFusion. However, precision decreases
+from 89.91\% to 87.94\%. The number of pixels
+incorrectly predicted as headings rises from
+60,322 to 74,442. FreqFusion recovers more true heading pixels
+but also produces more false positives,
+resulting in a lower heading IoU.
+
+A further example of incorrect class assignment is
+shown in Figure~\ref{fig:example_latin16746_184},
+where FreqFusion misclassifies a small paratext
+region on full Latin16746.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]
+    {figures/bib_example_latin16746_184_no_miou.pdf}
+    \caption{Prediction masks for Latin16746 page 184
+    under full training. The small paratext above
+    the text columns is yellow in the ground truth
+    but is assigned the magenta main-text label
+    in the FreqFusion prediction.}
+    \label{fig:example_latin16746_184}
+\end{figure}
+The small annotation above the columns is correctly
+shown as yellow paratext by pretrained TransUNet,
+while FreqFusion assigns it the main-text label.
+The page structure is preserved, but the
+small annotation is assigned the wrong class.
+
+Latin14396 presents a different situation.
+Although FreqFusion improves all six classes relative
+to pretrained TransUNet under full training,
+Light-HookNet remains more accurate in every class.
+The largest remaining differences occur in headings
+and paratext, where Light-HookNet achieves IoUs
+of 0.8606 and 0.5846, compared with 0.7919 and
+0.5245 for FreqFusion, respectively.
+Together, these two classes account for approximately
+2.15 percentage points of the remaining
+2.54-percentage-point mIoU gap.
+
+
+The differences on Syr341 also illustrate the
+importance of distinguishing the contribution of
+FreqFusion from that of the underlying pretrained
+architecture. Title IoU increases from 0.4563 to
+0.5836 under full training and from 0.4043 to
+0.4349 under few-shot training. Scratch TransUNet
+obtains a title IoU of zero on Syr341FS, despite
+the presence of 9,309 title pixels in six training
+patches from two source pages. The pretraining
+advantage therefore includes the recovery of
+a class that is not successfully segmented by
+the scratch model in this setting.
+
+Paratext-to-main-text confusion also distinguishes
+the full Syr341 models. Light-HookNet assigns
+29.35\% of paratext pixels to main text, compared
+with 13.65\% for pretrained TransUNet and 13.60\%
+for FreqFusion. This particular advantage over
+Light-HookNet is already present in pretrained
+TransUNet; adding FreqFusion produces little
+further change in this error category.
+
+Manuscript language, handwriting style, scan
+quality and decoration characteristics were
+not varied independently. The results therefore
+do not establish a general advantage of
+FreqFusion for Syriac or Latin manuscripts.
+
+\section{Page-Level Variation and Evaluation Consistency}
+\label{sec:page_variation}
+
+The pooled manuscript scores do not indicate whether
+improvements occur across most test pages or are
+concentrated on a smaller number of pages.
+Table~\ref{tab:page_wins} therefore reports how
+often FreqFusion achieves a higher page-level
+mIoU than each reference model.
+
+The comparison uses the fixed-six-class calculation
+described in Section~\ref{sec:validation_evaluation},
+assigning zero to classes with an empty union.
+Unlike the final pooled BIB evaluation, these
+page scores retain a zero-valued chapter-heading
+entry for Syr341.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{7pt}
+    \caption{Number of test pages on which FreqFusion
+    achieves a higher fixed-six-class page mIoU than
+    the reference model. Each setting contains
+    30 test pages.}
+    \label{tab:page_wins}
+    \begin{tabular}{lrr}
+        \toprule
+        Manuscript
+        & \shortstack{Wins against\\Light-HookNet}
+        & \shortstack{Wins against\\pretrained TransUNet} \\
+        \midrule
+        Latin2       & 16/30 & 16/30 \\
+        Latin2FS     & 13/30 & 24/30 \\
+        Latin14396   & 7/30  & 20/30 \\
+        Latin14396FS & 12/30 & 19/30 \\
+        Latin16746   & 4/30  & 16/30 \\
+        Latin16746FS & 6/30  & 25/30 \\
+        Syr341       & 19/30 & 16/30 \\
+        Syr341FS     & 18/30 & 15/30 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+FreqFusion exceeds pretrained TransUNet on most
+pages in seven settings, with the highest numbers
+of improvements occurring on Latin16746FS and
+Latin2FS. On Syr341FS, FreqFusion achieves a higher page-level mIoU on exactly half of the test pages. Improvements relative
+to Light-HookNet are less frequent on Latin14396
+and Latin16746.
+
+The number of page wins does not determine the
+pooled manuscript ranking. On full Latin16746,
+FreqFusion exceeds pretrained TransUNet on
+16 pages but still obtains a slightly lower
+pooled mIoU. Conversely, on Syr341, it exceeds
+pretrained TransUNet on 16 pages and achieves
+a higher pooled score. The size of the gains
+and losses, together with the distribution of
+class pixels across pages, also affects the result.
+
+The distribution of individual document classes
+across the test pages helps explain these differences.
+
+On Syr341, FreqFusion achieves a higher page-level
+mIoU than pretrained TransUNet on all six test pages
+containing decoration under both full and few-shot
+training. The improvement is therefore not restricted
+to the selected qualitative example, although this
+comparison alone does not isolate the contribution
+of decoration to the individual page scores.
+
+Latin2FS illustrates the opposite effect for
+chapter headings. Two pages contain approximately
+63\% of the ground-truth heading pixels in the
+test set. Classification errors on these pages
+therefore strongly affect the pooled heading
+IoU, while improvements on pages without headings
+cannot directly compensate for those lost pixels.
+
+\subsection{Reconstruction and Evaluation Consistency}
+\label{sec:reconstruction_consistency}
+
+To verify the page reconstruction described in
+Section~\ref{sec:prediction_reconstruction},
+the saved predictions of the single-branch CNN,
+scratch TransUNet, pretrained TransUNet and
+FreqFusion were compared with pages reconstructed
+again from their saved patch outputs.
+
+All 30 pages matched exactly for each of the four
+models in all eight settings, giving 960 successful
+page comparisons. 
+
+The reconstruction procedure leaves narrow uncovered
+strips, which receive the background label.
+Across the four manuscripts, approximately
+1.56--1.73\% of ground-truth foreground pixels
+lie outside the retained prediction coverage.
+
+As a diagnostic, all five models were also evaluated
+using only the reference-covered pixels. The model
+ordering remained unchanged in every setting. The full-page scores remain
+the reported final results, while the covered-only
+calculation is used solely to assess the effect of
+this reconstruction limitation.
+\section{Computational Cost and Accuracy--Efficiency Trade-Off}
+\label{sec:computational_cost}
+\label{sec:discussion_accuracy_efficiency}
+
+Table~\ref{tab:computational_comparison} compares
+model size, estimated arithmetic operations,
+inference latency and peak GPU tensor memory under
+the measurement conditions specified in
+Section~\ref{sec:computational_measurements}.
+Scratch and pretrained TransUNet are represented
+by one entry because they share the same architecture.
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \renewcommand{\arraystretch}{1.15}
+
+    \caption{Computational cost per target-patch prediction on an NVIDIA A40 (FP32, batch size 1). FLOPs are estimated; latency and peak allocated tensor memory are measured.}
+
+    \label{tab:computational_comparison}
+    \label{tab:model_complexity}
+    \label{tab:inference_resources}
+
+    \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        Model
+        & \shortstack{Parameters\\(millions)}
+        & \shortstack{Estimated\\GFLOPs}
+        & \shortstack{Mean latency\\(ms)}
+        & \shortstack{Peak memory\\(MiB)} \\
+        \midrule
+        Light-HookNet
+        & 2.646 & 11.6695 & 8.522 & 116.2 \\
+
+        Single-branch CNN
+        & 1.377 & 4.2315 & 3.909 & 26.4 \\
+
+        TransUNet
+        & 105.277 & 58.7062 & 24.452 & 458.9 \\
+
+        TransUNet + FreqFusion
+        & 105.603 & 60.8573 & 35.824 & 752.5 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The single-branch CNN has the lowest computational
+requirements across all four measures.
+Relative to Light-HookNet, its parameter count
+is approximately 48\% lower and its estimated
+FLOPs are approximately 64\% lower.
+Mean forward-pass latency decreases by approximately
+54\%, while peak tensor memory decreases by
+approximately 77\%.
+
+Both TransUNet architectures are substantially larger
+than the CNN models, containing approximately 40
+times as many parameters as Light-HookNet.
+However, the additional parameter count associated
+with FreqFusion itself is comparatively small.
+
+Adding FreqFusion introduces 326,358 parameters,
+increasing the TransUNet parameter count by approximately
+0.31\%. Estimated computation increases by approximately
+3.66\%, whereas measured forward-pass latency and peak
+GPU tensor memory increase by approximately 46.5\%
+and 64\%, respectively.
+
+Processing intermediate feature maps requires
+additional computation and temporary tensors
+even when few learned parameters are added.
+The benchmark measures the complete forward
+pass, so the overhead cannot be attributed
+to individual FreqFusion components.
+
+\subsection{Accuracy--Efficiency Trade-Off}
+
+The additional computational requirements must be
+considered alongside the segmentation improvements
+obtained by each architecture.
+Figure~\ref{fig:accuracy_latency_tradeoff}
+combines the final mIoU scores with the measured
+forward-pass latencies. Full and few-shot variants
+of the same architecture share a latency coordinate
+because the same architecture-level benchmark is
+used for both training settings.
+
+\begingroup
+\newcommand{\costpoints}[4]{%
+    \addplot[
+        only marks,
+        color=#1,
+        mark=*,
+        mark size=2.5pt,
+        forget plot
+    ] coordinates {(#2,#3)};
+    \addplot[
+        only marks,
+        color=#1,
+        mark=triangle*,
+        mark options={fill=white},
+        mark size=3pt,
+        forget plot
+    ] coordinates {(#2,#4)};
+}
+
+\begin{figure}[H]
+    \centering
+
+    \begin{tikzpicture}
+    \begin{groupplot}[
+        group style={
+            group size=2 by 2,
+            horizontal sep=1.25cm,
+            vertical sep=1.65cm
+        },
+        width=0.44\textwidth,
+        height=0.34\textwidth,
+        xmin=0,
+        xmax=40,
+        ymin=0.45,
+        ymax=0.95,
+        xtick={0,10,20,30,40},
+        ytick={0.5,0.6,0.7,0.8,0.9},
+        xlabel={Mean patch latency (ms)},
+        ylabel={Test mIoU},
+        grid=major,
+        grid style={gray!20},
+        tick label style={font=\scriptsize},
+        label style={font=\small},
+        title style={font=\small},
+        scaled ticks=false
+    ]
+
+    \nextgroupplot[
+        title={Latin2},
+        legend to name=costLegend,
+        legend columns=3,
+        legend style={
+            font=\scriptsize,
+            draw=none,
+            /tikz/every even column/.append style={
+                column sep=8pt
+            }
+        }
+    ]
+
+    \costpoints{costLH}{8.522}{0.8031}{0.7347}
+    \costpoints{costCNN}{3.909}{0.7820}{0.7310}
+    \costpoints{costScratch}{24.452}{0.7727}{0.6538}
+    \costpoints{costPretrained}{24.452}{0.7859}{0.6718}
+    \costpoints{costFreqFusion}{35.824}{0.8192}{0.6855}
+
+    \addlegendimage{
+        only marks,mark=*,color=costLH
+    }
+    \addlegendentry{Light-HookNet}
+
+    \addlegendimage{
+        only marks,mark=*,color=costCNN
+    }
+    \addlegendentry{Single-branch CNN}
+
+    \addlegendimage{
+        only marks,mark=*,color=costScratch
+    }
+    \addlegendentry{TransUNet scratch}
+
+    \addlegendimage{
+        only marks,mark=*,color=costPretrained
+    }
+    \addlegendentry{TransUNet pretrained}
+
+    \addlegendimage{
+        only marks,mark=*,color=costFreqFusion
+    }
+    \addlegendentry{TransUNet + FreqFusion}
+
+    \addlegendimage{
+        only marks,mark=*,color=black
+    }
+    \addlegendentry{Full training}
+
+    \addlegendimage{
+        only marks,
+        mark=triangle*,
+        color=black,
+        mark options={fill=white}
+    }
+    \addlegendentry{Few-shot}
+
+    \nextgroupplot[title={Latin14396}]
+
+    \costpoints{costLH}{8.522}{0.8469}{0.7925}
+    \costpoints{costCNN}{3.909}{0.8184}{0.7781}
+    \costpoints{costScratch}{24.452}{0.7927}{0.7265}
+    \costpoints{costPretrained}{24.452}{0.8087}{0.7490}
+    \costpoints{costFreqFusion}{35.824}{0.8215}{0.7635}
+
+    \nextgroupplot[title={Latin16746}]
+
+    \costpoints{costLH}{8.522}{0.8847}{0.8476}
+    \costpoints{costCNN}{3.909}{0.8630}{0.8156}
+    \costpoints{costScratch}{24.452}{0.8339}{0.7255}
+    \costpoints{costPretrained}{24.452}{0.8682}{0.7874}
+    \costpoints{costFreqFusion}{35.824}{0.8657}{0.8057}
+
+    \nextgroupplot[title={Syr341}]
+
+    \costpoints{costLH}{8.522}{0.7163}{0.6273}
+    \costpoints{costCNN}{3.909}{0.6737}{0.5775}
+    \costpoints{costScratch}{24.452}{0.7070}{0.5295}
+    \costpoints{costPretrained}{24.452}{0.7122}{0.6499}
+    \costpoints{costFreqFusion}{35.824}{0.7585}{0.6700}
+
+    \end{groupplot}
+    \end{tikzpicture}
+
+    \par\medskip
+    \pgfplotslegendfromname{costLegend}
+
+    \caption{Accuracy--latency comparison of the evaluated
+architectures. Filled circles indicate full training
+and open triangles indicate few-shot training.
+Patch-level latency is fixed per architecture.}
+    \label{fig:accuracy_latency_tradeoff}
+\end{figure}
+\endgroup
+
+The single-branch CNN has the lowest measured
+latency and memory use and outperforms the
+hybrid models in the three Latin few-shot
+settings. Removing Light-HookNet's context
+branch reduces computational cost but does not
+preserve its segmentation performance in every
+setting. Light-HookNet provides a strong accuracy--efficiency
+reference. In five evaluated settings, it achieves
+higher mIoU than FreqFusion while also requiring
+less measured inference time and memory.
+For these settings, the additional hybrid complexity
+does not provide an advantage in the measured
+accuracy and resource criteria. One possible advantage of Light-HookNet
+is its explicit access to a wider
+surrounding area through the context
+branch. The Transformer models relationships
+within the supplied target patch, but
+it does not receive additional page
+content simply because it uses attention.
+However, differences in input context,
+encoder design and training configuration
+occur together in this study. Wider
+context is therefore a plausible
+contributing factor, not a separately
+established cause of Light-HookNet's
+stronger results.
+
+FreqFusion achieves the highest mIoU on full
+Latin2 and both Syr341 settings, but at a
+higher computational cost. Smaller models may
+be preferable when processing time or memory
+is limited.
+
+Pretrained initialisation offers a different
+kind of choice, since it changes the starting
+weights without increasing the architecture's
+parameter count or estimated FLOPs.
+The cost of obtaining the pretrained weights
+and their original pretraining is outside
+this inference comparison.
+
+\section{Additional Evaluation on DIVA-HisDB}
+\label{sec:results_diva}
+\label{sec:discussion_diva}
+The DIVA-HisDB experiments examine pretrained
+TransUNet with and without FreqFusion using a
+different manuscript annotation scheme.
+The resulting scores are compared with the
+published Light-HookNet results from
+\textcite{wu2025lighthooknet}, rather than with
+an independently retrained reference model.
+The evaluation procedure and representation of
+the supplied annotations are described in
+Section~\ref{sec:diva_final_evaluation}.
+\subsection{Quantitative Comparison}
+\label{sec:diva_quantitative_results}
+
+Table~\ref{tab:diva_results} reports precision,
+recall, F1 and mIoU for the three manuscripts.
+The TransUNet results use the macro scores
+averaged over the ten test pages.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{DIVA-HisDB results (\%). Light-HookNet scores are from
+    \textcite{wu2025lighthooknet}. Both TransUNet variants use pretrained encoders. Best values are shown in bold.}
+    \label{tab:diva_results}
+    \begin{tabular}{llrrrr}
+        \toprule
+        Manuscript & Model
+        & Precision & Recall & F1 & mIoU \\
+        \midrule
+        CB55
+        & Light-HookNet
+        & \textbf{96.49} & 95.79
+        & \textbf{96.20} & \textbf{92.89} \\
+        & TransUNet
+        & 94.58 & 95.70 & 95.09 & 90.89 \\
+        & TransUNet + FreqFusion
+        & 94.47 & \textbf{95.93} & 95.16 & 91.01 \\
+        \midrule
+        CSG18
+        & Light-HookNet
+        & \textbf{93.30} & \textbf{95.30}
+        & \textbf{94.00} & \textbf{90.19} \\
+        & TransUNet
+        & 89.76 & 92.75 & 90.75 & 86.57 \\
+        & TransUNet + FreqFusion
+        & 89.67 & 94.75 & 91.49 & 87.04 \\
+        \midrule
+        CSG863
+        & Light-HookNet
+        & \textbf{93.29} & 88.00
+        & \textbf{89.10} & \textbf{84.50} \\
+        & TransUNet
+        & 79.62 & \textbf{88.29} & 80.47 & 74.57 \\
+        & TransUNet + FreqFusion
+        & 89.20 & 84.85 & 85.78 & 79.64 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+FreqFusion increases macro mIoU on all three
+manuscripts, with gains of approximately 0.12
+percentage points on CB55, 0.47 on CSG18
+and 5.1 on CSG863. On CB55, recall increases slightly while
+precision decreases. On CSG18, the improvement
+also occurs primarily in recall.
+CSG863 shows a more pronounced trade-off, with
+precision increasing by nearly ten percentage points
+and recall decreasing.
+Despite the reduction in recall, both F1 and macro
+mIoU improve.
+
+The frequency-weighted scores provide a
+different perspective. On CSG18,
+frequency-weighted IoU increases slightly
+from $97.08\%$ to $97.19\%$. On CSG863,
+it decreases from $96.07\%$ to $95.97\%$,
+despite the increase in macro mIoU. The difference between macro and
+frequency-weighted IoU suggests that the
+improvements are not distributed equally
+across classes. The aggregate metrics do not identify which document classes contribute most to these changes.
+
+The published Light-HookNet results remain higher
+in mIoU than those of either TransUNet variant
+on all three manuscripts
+\parencite{wu2025lighthooknet}.
+The remaining differences relative to FreqFusion
+are 1.88, 3.15 and 4.86 percentage points for
+CB55, CSG18 and CSG863, respectively. However, this external comparison involves different architectures and potentially different annotation
+representations. The supplied four-colour masks do
+not retain the original boundary and overlapping
+labels. Consequently, the differences from the
+published scores cannot be attributed to architecture
+alone. The matched comparison between pretrained
+TransUNet with and without FreqFusion provides
+the more controlled assessment of the modification.
+
+Figure~\ref{fig:diva_model_comparison} provides
+a visual comparison of the two pretrained
+TransUNet variants on a test page from CSG18.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]
+        {diva_comparison_csg18_096.pdf}
+    \caption{Qualitative comparison of pretrained
+    TransUNet with and without FreqFusion on test
+    page 096 of CSG18 from DIVA-HisDB.}
+    \label{fig:diva_model_comparison}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Variation Across Pages and Qualitative Examples}
+\label{sec:diva_qualitative_results}
+
+The manuscript averages conceal differences
+between individual pages. FreqFusion improves
+macro IoU on six of the ten CSG18 pages and
+seven of the ten CSG863 pages. On CSG18
+page 021, IoU increases from $71.11\%$ to
+$78.32\%$. On CSG863 page 021, it increases
+from $63.65\%$ to $89.32\%$. However, CSG863
+page 016 shows the opposite behaviour,
+decreasing from $89.14\%$ to $74.51\%$.
+
+On CSG863 page 021, the FreqFusion prediction
+contains fewer isolated comment-labelled
+regions outside the main written content. The contribution of this reduction to the overall IoU improvement is not quantified separately.
+
+Figure~\ref{fig:diva_prediction_examples}
+compares the original scans, ground truth
+and predictions for the latter two pages.
+The examples include both an improvement
+and a deterioration, illustrating that
+the higher manuscript-average score does
+not imply better segmentation on every page.
+\enlargethispage{1cm}
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.65\textheight,
+        keepaspectratio
+    ]{diva_prediction_examples.pdf}
+    \caption{Qualitative comparison of pretrained
+TransUNet with and without FreqFusion on
+CSG863 test pages 021 and 016.}
+    \label{fig:diva_prediction_examples}
+\end{figure}

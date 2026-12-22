@@ -1,0 +1,34 @@
+\thispagestyle{plain}
+
+\begin{center}
+    \textbf{Abstract}
+\end{center}
+
+\vspace{1cm}
+
+Historical handwritten manuscripts provide insight into the knowledge, beliefs and everyday life of earlier societies. Digitisation makes these documents
+more accessible, but a scanned image alone does not describe how its
+content is organised. Document layout analysis addresses this problem by
+identifying elements such as main text, headings, decorations and
+annotations. Their varied appearance and arrangement make this task
+challenging, particularly when small regions resemble neighbouring
+content. This thesis investigates whether frequency-aware feature fusion
+can improve historical document layout analysis within a
+convolutional neural network (CNN)--Transformer hybrid. Semantic segmentation is used to assign a document-region category to each pixel. The study compares Light-HookNet, a single-branch CNN derived from its target branch, and TransUNet with randomly initialised or pretrained
+encoder components. FreqFusion is then integrated into the pretrained
+TransUNet decoder and compared with the corresponding model without this
+modification. Experiments are conducted on U-DIADS-Bib under full-data and few-shot training conditions. The two pretrained hybrid models are additionally evaluated on DIVA-HisDB. The analysis considers overall and per-class
+segmentation scores, page-level comparisons and selected prediction
+examples. Computational cost is assessed using parameter counts, estimated floating-point operations (FLOPs), inference time and GPU memory use. On U-DIADS-Bib, FreqFusion improves mean intersection over union (mIoU) relative to pretrained TransUNet
+in seven of the eight evaluated settings, with the
+largest gain of approximately 4.6 percentage points.
+However, it outperforms Light-HookNet in only three
+settings. The class-specific results show improvements in decoration recovery, while difficulties in heading classification remain. Pretrained initialisation improves TransUNet's mIoU in every evaluated BIB setting, with larger gains under few-shot training. The additional DIVA-HisDB experiments show improvements
+in macro mIoU on all three manuscripts.
+Although FreqFusion increases the parameter count by only 0.31\%, inference latency increases by 46.5\% and peak GPU tensor memory by approximately 64\%.
+Frequency-aware feature fusion therefore improves the investigated CNN–Transformer hybrid in most settings, but its benefits vary with the manuscript and training conditions and come at an additional computational cost.
+
+\medskip
+\noindent\textbf{Keywords:}
+historical manuscripts, document layout analysis, semantic segmentation,
+CNN--Transformer hybrid, TransUNet, FreqFusion

@@ -1,0 +1,116 @@
+\chapter{Introduction}
+\label{chap:introduction}
+
+\section{Motivation and Problem Statement}
+\label{sec:motivation_problem}
+
+Historical manuscripts are handwritten documents that preserve information about earlier societies and their writing practices. They include personal letters, religious texts, scientific works and administrative records. Depending on their origin and age, manuscripts differ in writing material, script and page layout. Preserving these documents can be difficult. Over time, ink may fade and physical damage may make manuscripts difficult to read or handle. Digitisation helps preserve a record of their contents and appearance, and allows researchers to study them without handling the original manuscripts.
+
+Digitising a page makes it available as an image, but understanding its structure requires a further step. Manuscript pages often contain several types of regions, including main text, marginal notes and decorated initials. Their arrangement can vary between manuscripts and between individual pages of the same manuscript. Document layout analysis addresses this problem by
+identifying the different elements of a document page.
+In this thesis, the task is formulated as semantic
+segmentation, in which each pixel is assigned to a
+document-region class such as main text, decoration
+or background. The resulting segmentation map provides
+a structured representation of the page that can
+support further document analysis
+\parencite{simistira2016diva,zottin2024udiads}. Figure~\ref{fig:intro_segmentation} shows an example of a historical manuscript page and its corresponding pixel-level
+annotation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/intropic_edited.pdf}
+    \caption{Example manuscript page and ground-truth annotation from U-DIADS-Bib \parencite{zottin2024udiads} (Latin16746, page 228).}
+    \label{fig:intro_segmentation}
+\end{figure}
+
+Accurate segmentation depends on local visual details and contextual information about the surrounding document regions. CNN--Transformer
+hybrids combine convolutional feature extraction with
+attention-based contextual modelling, providing an
+architectural basis for investigating these requirements
+\parencite{chen2021transunet}. During decoding, feature maps at different spatial resolutions must be combined. This process can affect the consistency of predictions within document regions and the accuracy of their boundaries.
+
+Frequency-Aware Feature Fusion (FreqFusion) addresses
+this aspect of segmentation by refining features before
+their combination, with the aim of improving consistency
+within regions and retaining useful boundary information
+\parencite{chen2024freqfusion}. This thesis investigates whether integrating FreqFusion
+into a CNN--Transformer hybrid improves historical
+manuscript segmentation. It examines how the effect
+varies between manuscripts and training conditions,
+and whether any improvements justify the additional
+computational cost.
+
+\section{Research Objectives}
+\label{sec:research_objectives}
+
+Segmentation accuracy and computational cost are evaluated on two annotated historical manuscript datasets, U-DIADS-Bib and DIVA-HisDB
+\parencite{zottin2024udiads,simistira2016diva}.
+The study is guided by four research objectives.
+
+\medskip
+\noindent\textbf{Objective 1: Compare architectural designs.}
+Light-HookNet, a single-branch CNN derived from its
+target pathway, and TransUNet are compared in terms
+of historical manuscript segmentation accuracy
+\parencite{wu2025lighthooknet,chen2021transunet}.
+
+\medskip
+\noindent\textbf{Objective 2: Assess frequency-aware feature fusion.}
+FreqFusion is integrated into the TransUNet decoder.
+The resulting model is compared with pretrained
+TransUNet without FreqFusion under matched training
+conditions. The comparison examines overall segmentation
+accuracy and changes in class-specific errors.
+
+\medskip
+\noindent\textbf{Objective 3: Examine the influence of training data
+and initialisation.}
+The U-DIADS-Bib dataset experiments compare full-data and
+few-shot training conditions. They also compare
+TransUNet trained from scratch with pretrained TransUNet.
+Additional experiments on DIVA-HisDB compare pretrained
+TransUNet with and without FreqFusion on manuscripts
+with a different annotation scheme.
+
+\medskip
+\noindent\textbf{Objective 4: Evaluate the accuracy--efficiency
+trade-off.}
+Computational cost is evaluated using parameter counts,
+estimated floating-point operations, inference latency
+and GPU tensor memory usage. These metrics are used to
+assess whether any gains in segmentation accuracy
+justify the additional computational cost.
+
+\medskip
+This work adapts the target pathway of Light-HookNet
+into a single-branch CNN and integrates FreqFusion
+into the TransUNet decoder. The resulting models
+are evaluated across different manuscripts and
+training-data settings. The focus is on adapting and evaluating existing methods rather than developing a new Transformer or feature-fusion mechanism.
+
+\section{Thesis Structure}
+
+Chapter~2 reviews existing approaches to historical
+document layout analysis and introduces frequency-aware
+feature fusion. It identifies the research gap addressed
+in this thesis.
+
+Chapter~3 describes the evaluated model architectures.
+It explains the single-branch adaptation of Light-HookNet,
+the TransUNet configuration and the integration of
+FreqFusion into the skip-connected decoder stages.
+
+Chapter~4 describes the datasets, data preparation
+and training configurations. It also defines the
+evaluation metrics and the procedures used to assess
+computational cost.
+
+Chapter~5 presents the experimental results and
+discusses the effects of initialisation and training
+data. It examines class-specific errors, qualitative
+predictions and computational cost, and includes
+the additional evaluation on DIVA-HisDB.
+
+Chapter~6 summarises the main findings, discusses the
+limitations of the study and outlines future research.

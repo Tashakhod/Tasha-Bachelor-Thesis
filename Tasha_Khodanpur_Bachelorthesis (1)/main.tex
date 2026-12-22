@@ -1,0 +1,149 @@
+\documentclass[english,bt]{lmedoc/lmedoc}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,fit}
+
+\definecolor{costLH}{HTML}{4477AA}
+\definecolor{costCNN}{HTML}{228833}
+\definecolor{costScratch}{HTML}{888888}
+\definecolor{costPretrained}{HTML}{CCBB44}
+\definecolor{costFreqFusion}{HTML}{AA3377}
+
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage[all]{nowidow}
+\usepackage{xurl}
+
+\usepackage{xcolor}
+\definecolor{faublue}{RGB}{0,51,102}
+
+\sisetup{mode=text}
+\graphicspath{{figures/}}
+
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+\captionsetup{subrefformat=parens}
+
+\usepackage[
+    backend=biber,
+    style=authoryear,
+    giveninits=true,
+    maxcitenames=2,
+    mincitenames=1,
+    maxbibnames=99,
+    uniquelist=false,
+    uniquename=false,
+    backref=true
+]{biblatex}
+
+\addbibresource{chapters/literature.bib}
+
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=faublue,
+  urlcolor=faublue,
+  citecolor=faublue,
+  linktocpage=true,
+  bookmarksopen=true,
+  bookmarksnumbered=true,
+  pdftitle={Frequency-Guided CNN-Transformer Hybridization for Document Layout Analysis},
+  pdfauthor={Tasha Khodanpur},
+  pdfsubject={Thesis},
+  pdfkeywords={document layout analysis, CNN, Transformer, FreqFusion, semantic segmentation}
+}
+
+\usepackage[noabbrev,capitalise,nameinlink]{cleveref}
+
+\newcommand{\ThesisTitle}{Frequency-Guided CNN--Transformer Hybridization for Document Layout Analysis}
+
+\newcommand{\DeclarationDate}{\textnormal{[Tag]. November 2026}}
+
+\setcounter{tocdepth}{1} 
+\setcounter{secnumdepth}{2}
+
+
+\usepackage{eso-pic}
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
+\AtBeginDocument{%
+    \let\cleardoublepage\clearpage
+}
+\begin{document}
+
+\let\chapter\oldChapter
+\let\cleardoublepage\clearpage
+
+\raggedbottom
+
+\hypersetup{pageanchor=false}
+\pagenumbering{gobble}
+
+\input{frontmatter/titlepage}
+\clearpage
+
+\input{frontmatter/declaration}
+\clearpage
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+
+\input{frontmatter/abstract}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\pagenumbering{arabic}
+
+% Main chapters
+\include{chapters/01_introduction}
+\include{chapters/02_background_related_work}
+\include{chapters/03_methodology}
+\include{chapters/04_experimental_setup}
+\include{chapters/05_results}
+\include{chapters/06_conclusion}
+
+
+\input{frontmatter/list_of_abbreviations}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+
+
+\clearpage
+\printbibliography[heading=bibintoc,title={References}]
+
+% Uncomment when you have appendix material:
+% \appendix
+% \include{chapters/appendix}
+
+\end{document}

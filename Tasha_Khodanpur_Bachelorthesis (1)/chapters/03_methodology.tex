@@ -1,0 +1,1446 @@
+\chapter{Methodology}
+\label{chap:methodology}
+
+\section{Overview of the Investigated Models}
+\label{sec:model_overview}
+
+
+All models produce predictions for a target image patch, meaning a
+small section extracted from a manuscript page. For each pixel in this
+patch, the model predicts a document-region category. Predictions from
+the patches are subsequently combined to reconstruct the page.
+Light-HookNet additionally receives a context patch showing a larger
+surrounding area. The single-branch CNN and both hybrid architectures
+receive only the target patch. Their access to the original page is
+therefore different: processing relationships within a target patch
+does not provide the additional surroundings available through
+Light-HookNet's context input. Table~\ref{tab:investigated_models} summarises the model variants and
+their roles in the comparison. 
+
+\begin{table}[H]
+    \centering
+    \small
+    \singlespacing
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.0}
+    \caption{Overview of the investigated model variants.}
+    \label{tab:investigated_models}
+    \begin{tabular}{
+        @{}p{0.27\textwidth}
+        p{0.20\textwidth}
+        p{0.47\textwidth}@{}
+    }
+        \toprule
+        Model variant & Input views & Role in the comparison \\
+        \midrule
+        Light-HookNet
+        & Target and context
+        & Two-branch reference using a wider view of the
+          surrounding page. \\
+        \addlinespace[2pt]
+
+        Single-branch CNN
+        & Target only
+        & CNN reference derived from the Light-HookNet
+          target branch. \\
+        \addlinespace[2pt]
+
+        TransUNet, scratch
+        & Target only
+        & CNN--Transformer hybrid trained from random
+          initial weights. \\
+        \addlinespace[2pt]
+
+        TransUNet, pretrained on ImageNet
+        & Target only
+        & The same hybrid with pretrained CNN and
+          Transformer encoder components. \\
+        \addlinespace[2pt]
+
+        TransUNet with FreqFusion
+        & Target only
+        & Pretrained hybrid with frequency-aware feature
+          fusion integrated into its decoder. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Light-HookNet reference.}
+Light-HookNet uses two connected branches to process the target region
+and its wider surroundings. Information from the context branch can
+influence the target prediction through connections between the
+branches. It serves as the reference for a design that explicitly
+provides additional page context
+\parencite{wu2025lighthooknet}.
+
+\paragraph{Single-branch CNN.}
+The single-branch model retains a convolutional encoder--decoder
+structure derived from the Light-HookNet target branch. The encoder
+extracts image information, while the decoder uses that information
+to build the pixel-level prediction. Removing the context branch
+allows the study to examine a model that operates on the target
+view alone. The exact changes required for this adaptation are
+described in Section~\ref{sec:cnn_baseline}.
+
+\paragraph{TransUNet with different initialisations.}
+TransUNet provides the CNN--Transformer hybrid architecture
+\parencite{chen2021transunet}. Its convolutional encoder extracts spatial features that are subsequently processed by the Transformer.
+Transformer processing allows information from different positions
+within the encoded target patch to interact. A decoder then produces
+the segmentation prediction. Two initialisation settings are
+investigated: random initial weights, referred to as
+\emph{scratch}, and ImageNet-pretrained~\parencite{deng2009imagenet} weights for the CNN and Transformer
+encoder components. The decoder and segmentation output layers are
+initialised for the document-analysis task in both settings.
+
+\paragraph{TransUNet with FreqFusion.}
+The final variant uses the pretrained TransUNet architecture as its
+starting point and integrates FreqFusion into the decoder.
+During decoding, information represented at different spatial
+resolutions must be brought together. FreqFusion changes how these
+representations are prepared for combination, with the aim of
+improving consistency within regions while retaining useful detail
+at their boundaries \parencite{chen2024freqfusion}. Its components
+and their placement in the model are explained in
+Section~\ref{sec:freqfusion_integration}.
+
+
+\section{Light-HookNet and the Single-Branch CNN Baseline}
+\label{sec:cnn_baseline}
+
+\subsection{The Light-HookNet Reference Architecture}
+
+The supplied Light-HookNet model contains separate context and target
+branches, each with its own encoder and decoder. Their layer structures
+are similar, but their weights are learned separately. The context
+branch is processed first, making its decoder features available to
+the target branch. The target decoder then uses these features at
+three successive stages, following the cross-attention-based design
+introduced by \textcite{wu2025lighthooknet}.
+
+Both encoders begin with a convolutional block and contain four
+downsampling stages. Each downsampling stage applies max pooling
+followed by a convolutional block. The decoders restore the spatial
+resolution in four steps and receive skip connections from their
+respective encoders. The context decoder also produces a separate
+segmentation output.
+
+The main distinction between the two decoders is the interaction
+between their features. Before each of the first three target
+upsampling stages, the corresponding context decoder feature map
+is cropped around its centre to match the spatial dimensions of
+the current target feature map. This aligns the central context
+region with the target representation.
+
+In the supplied implementation, the cropped context features produce
+the attention queries, while the target features produce the keys
+and values. Let $T$ denote the current target features and $C$
+the aligned context features. After learned $1 \times 1$
+convolutions and rearrangement into sequences, the attention
+operation is
+\begin{equation}
+    Q = P_Q(C), \qquad
+    K = P_K(T), \qquad
+    V = P_V(T),
+\end{equation}
+\begin{equation}
+    A =
+    \operatorname{softmax}
+    \left(
+        \frac{QK^{\mathsf{T}}}{\sqrt{d}}
+    \right),
+    \qquad
+    O = AV.
+    \label{eq:lighthooknet_attention}
+\end{equation}
+
+Here, $P_Q$, $P_K$ and $P_V$ are the learned projections, and $d$
+is the projected feature-channel count. For a feature map with
+$N$ spatial positions, $A$ contains attention weights between
+those positions. The softmax is applied across the final dimension,
+so each row forms a set of normalised weights.
+
+An important detail is that the values in this operation come from
+the target branch. The context features therefore influence how
+target information is weighted, rather than being directly
+concatenated with the target features at this point.
+
+The attention output is rearranged back into a spatial feature map,
+scaled by a learned scalar $\gamma$, and added to the target features:
+\begin{equation}
+    \widetilde{T}
+    =
+    \operatorname{FFN}(T + \gamma O).
+    \label{eq:lighthooknet_attention_residual}
+\end{equation}
+
+Each of the three stages has its own scalar $\gamma$, initialised
+to zero in the supplied code. The attention contribution can
+therefore develop during training. The feed-forward block
+$\operatorname{FFN}$ subsequently processes the combined features
+before upsampling.
+
+The target branch produces a final segmentation output and three
+additional predictions from intermediate decoder stages. These
+additional outputs provide the architectural basis for auxiliary
+supervision during training. The losses applied to them are part
+of the training procedure described in Chapter~4.
+
+\subsection{Adaptation to a Single Branch}
+
+The single-branch CNN is derived from the target branch of the
+supplied Light-HookNet implementation. The adaptation removes the complete context encoder, context decoder and context output head. It also removes the context-dependent query, key and value projections, attention calculation and learned attention scalars from the target decoder. The resulting network receives one
+target image and has no separate input containing wider surroundings.
+
+The remainder of the target pathway is retained. This includes its
+encoder, four decoder stages, encoder skip connections, convolutional
+feed-forward blocks and prediction heads. 
+Without the context-dependent attention contribution,
+Equation~\ref{eq:lighthooknet_attention_residual} becomes
+\begin{equation}
+    \widetilde{T}
+    =
+    \operatorname{FFN}(T).
+    \label{eq:cnn_without_attention}
+\end{equation}
+
+Retaining this block avoids replacing the entire target decoder
+when removing the context pathway.
+
+The block first applies a depthwise $3 \times 3$ convolution,
+which processes each channel separately. Layer normalisation
+then normalises the channels at each spatial position. Two
+$1 \times 1$ convolutions mix the channel information, with a
+GELU activation between them. The first expands the channel count
+by a factor of four, and the second restores the original count.
+The block can be written as
+\begin{equation}
+    \operatorname{FFN}(X)
+    =
+    X +
+    W_2 *
+    \operatorname{GELU}
+    \left(
+        W_1 *
+        \operatorname{LN}
+        \left(
+            \operatorname{DWConv}_{3 \times 3}(X)
+        \right)
+    \right),
+    \label{eq:cnn_ffn}
+\end{equation}
+where $*$ denotes convolution, $W_1$ and $W_2$ are the pointwise
+convolution weights, and $\operatorname{LN}$ denotes layer
+normalisation. Bias terms are omitted from the notation for
+readability.
+
+The optional dropout operation before the residual
+addition is disabled in the instantiated decoder blocks.
+
+The resulting model remains a CNN because the
+context-dependent attention operations have
+been removed.
+
+\subsection{Encoder, Decoder and Prediction Outputs}
+
+Both the Light-HookNet reference and the
+single-branch CNN are configured with a base
+width of $F=16$ filters in their training
+scripts. Their encoder channel counts are
+therefore
+\begin{equation}
+    F,\; 2F,\; 4F,\; 8F,\; 10F
+    =
+    16,\; 32,\; 64,\; 128,\; 160.
+\end{equation}
+
+Each convolutional block contains one $3 \times 3$ convolution,
+batch normalisation and a ReLU activation:
+\begin{equation}
+    \mathcal{B}(X)
+    =
+    \operatorname{ReLU}
+    \left(
+        \operatorname{BN}
+        \left(
+            W_{3 \times 3} * X + b
+        \right)
+    \right).
+    \label{eq:cnn_conv_block}
+\end{equation}
+
+The convolution uses one-pixel padding, preserving the spatial
+dimensions. Each subsequent encoder stage first halves the width
+and height through $2 \times 2$ max pooling with stride two,
+then applies another convolutional block. For the
+$224 \times 224$ target patches used here, the deepest encoder
+representation has spatial dimensions of $14 \times 14$.
+
+Figure~\ref{fig:single_branch_cnn} shows the encoder--decoder
+pathway and its skip connections. 
+
+\begin{figure}[!htb]
+    \centering
+    \begin{tikzpicture}[
+        stage/.style={
+            draw,
+            rounded corners=2pt,
+            align=center,
+            minimum width=4.1cm,
+            minimum height=0.9cm,
+            font=\small
+        },
+        annotation/.style={
+            font=\scriptsize,
+            fill=white,
+            inner sep=2pt
+        }
+    ]
+        % Encoder
+        \node[stage] (input) at (0,1.5)
+            {RGB target patch\\$3 \times 224 \times 224$};
+
+        \node[stage] (e0) at (0,0)
+            {Initial convolutional block\\$16 \times 224 \times 224$};
+
+        \node[stage] (e1) at (0,-1.5)
+            {Downsampling stage 1\\$32 \times 112 \times 112$};
+
+        \node[stage] (e2) at (0,-3)
+            {Downsampling stage 2\\$64 \times 56 \times 56$};
+
+        \node[stage] (e3) at (0,-4.5)
+            {Downsampling stage 3\\$128 \times 28 \times 28$};
+
+        \node[stage] (b) at (0,-6)
+            {Downsampling stage 4\\$160 \times 14 \times 14$};
+
+        % Decoder
+        \node[stage] (d3) at (6.4,-4.5)
+            {Decoder stage 1\\$128 \times 28 \times 28$};
+
+        \node[stage] (d2) at (6.4,-3)
+            {Decoder stage 2\\$64 \times 56 \times 56$};
+
+        \node[stage] (d1) at (6.4,-1.5)
+            {Decoder stage 3\\$32 \times 112 \times 112$};
+
+        \node[stage] (d0) at (6.4,0)
+            {Decoder stage 4\\$16 \times 224 \times 224$};
+
+        \node[stage] (out) at (6.4,1.5)
+            {Final $1 \times 1$ prediction head\\
+             $K \times 224 \times 224$};
+
+        % Main processing path
+        \draw[->] (input) -- (e0);
+        \draw[->] (e0) -- (e1);
+        \draw[->] (e1) -- (e2);
+        \draw[->] (e2) -- (e3);
+        \draw[->] (e3) -- (b);
+
+        \draw[->] (b.east) -| (d3.south);
+        \draw[->] (d3) -- (d2);
+        \draw[->] (d2) -- (d1);
+        \draw[->] (d1) -- (d0);
+        \draw[->] (d0) -- (out);
+
+        % Encoder skip connections
+        \draw[->,dashed] (e3.east) --
+            node[annotation,above]{skip connection}
+            (d3.west);
+
+        \draw[->,dashed] (e2.east) --
+            node[annotation,above]{skip connection}
+            (d2.west);
+
+        \draw[->,dashed] (e1.east) --
+            node[annotation,above]{skip connection}
+            (d1.west);
+
+        \draw[->,dashed] (e0.east) --
+            node[annotation,above]{skip connection}
+            (d0.west);
+    \end{tikzpicture}
+    \caption{Single-branch CNN architecture for a
+    $224 \times 224$ RGB patch with $F=16$.
+    Dimensions follow the order channels $\times$ height
+    $\times$ width. Dashed arrows denote skip connections. Auxiliary outputs are omitted; $K$ denotes the number of classes.}
+    \label{fig:single_branch_cnn}
+\end{figure}
+
+The first three decoder stages apply their feed-forward block
+before increasing the spatial resolution. Upsampling uses a
+learned $2 \times 2$ transposed convolution with stride two.
+A $3 \times 3$ convolution then processes the upsampled features.
+These are concatenated with the corresponding encoder features
+and passed through a convolutional block:
+\begin{equation}
+    D_j
+    =
+    \mathcal{B}_j
+    \left(
+        \operatorname{Concat}
+        \left[
+            \operatorname{Conv}_{3 \times 3}
+            \left(
+                \operatorname{Up}_j
+                \left(
+                    \operatorname{FFN}_j(D_{j-1})
+                \right)
+            \right),
+            E_j
+        \right]
+    \right).
+    \label{eq:cnn_decoder_stage}
+\end{equation}
+
+Here, $D_{j-1}$ is the incoming decoder representation,
+$\operatorname{Up}_j$ is the transposed convolution, and $E_j$
+is the encoder skip feature map at the corresponding resolution.
+Concatenation joins the two sets of channels. The following
+convolutional block reduces the combined representation to the
+required decoder width.
+
+The code centre-crops a skip feature map if necessary to align
+its dimensions with the upsampled decoder features. For the
+$224 \times 224$ inputs in
+Figure~\ref{fig:single_branch_cnn}, the corresponding dimensions
+already match, so this operation does not remove any pixels.
+
+The fourth decoder stage restores the original patch resolution.
+It uses the retained \texttt{Upsample} block, which combines
+transposed convolution, a $3 \times 3$ convolution and the
+highest-resolution encoder skip features. Unlike the preceding
+three stages, it contains no feed-forward block or auxiliary
+prediction head.
+
+Each prediction head uses a $1\times1$ convolution
+to produce $K$ class logits at its corresponding
+spatial resolution. The final head returns a
+$K\times224\times224$ prediction tensor, which is
+converted to discrete class labels during evaluation
+as described in Section~\ref{sec:prediction_reconstruction}.
+
+During training, the single-branch model also returns three intermediate predictions with dimensions
+$K \times 28 \times 28$,
+$K \times 56 \times 56$ and
+$K \times 112 \times 112$.
+Each auxiliary prediction contributes to the training objective.
+The reference masks are resized to the corresponding resolution
+using nearest-neighbour interpolation, which preserves discrete
+class labels. Validation uses only the final prediction.
+The loss formulation and auxiliary weighting are described
+in Chapter~4.
+
+\section{The TransUNet Hybrid Architecture}
+\label{sec:transunet_architecture}
+
+The hybrid model uses the official TransUNet implementation,
+configured for the manuscript patches and document classes investigated in this thesis \parencite{chen2021transunet}. It combines a ResNet-based convolutional feature
+extractor, a Vision Transformer encoder and a convolutional decoder.
+The CNN produces image features at several resolutions. The Transformer
+processes the deepest representation, while the decoder combines this
+information with earlier CNN features to produce the segmentation
+output.
+
+The implementation selects the \texttt{R50-ViT-B\_16} configuration.
+The model receives an RGB target patch of $224 \times 224$ pixels
+and returns class scores at the same spatial resolution.
+No context-branch input is used.
+
+\subsection{Convolutional Feature Extraction}
+
+The convolutional feature extractor is the
+\texttt{ResNetV2} implementation supplied with TransUNet.
+It should be distinguished from a standard
+\texttt{torchvision} ResNet-50 model: the supplied hybrid
+implementation has its own convolutional blocks, normalisation
+operations and feature outputs.
+
+Processing begins with a $7 \times 7$ convolution with stride two,
+followed by group normalisation and ReLU. This produces
+64 feature channels at a resolution of $112 \times 112$.
+A max-pooling operation then reduces the resolution before three
+groups of residual bottleneck blocks. Their configured numbers
+of blocks are $(3,4,9)$, and their output channel counts are
+256, 512 and 1024.
+The residual bottleneck blocks use $1\times1$,
+$3\times3$ and $1\times1$ convolutions with
+projection shortcuts where required.
+The supplied ResNetV2 implementation uses group
+normalisation and weight-standardised convolutions,
+with $\epsilon=10^{-5}$ for weight standardisation.
+These operations are retained without modification.
+
+
+For a $224 \times 224$ input, the deepest CNN representation has
+1024 channels and spatial dimensions of $14 \times 14$.
+Earlier features are retained for the decoder at resolutions
+of $112 \times 112$, $56 \times 56$ and $28 \times 28$.
+
+The unpadded max-pooling operation produces a
+$55 \times 55$ representation before the first
+residual group. The implementation copies the resulting features
+into a zero-padded $56 \times 56$ map for the corresponding skip
+connection. The main encoder pathway continues from the unpadded
+features. This is a feature-alignment operation within the network,
+separate from the page padding used during dataset preparation.
+
+\subsection{Tokenisation and Transformer Processing}
+
+The deepest CNN features are converted into the sequence processed
+by the Transformer. Unlike a plain Vision Transformer operating
+directly on image patches, this hybrid first extracts convolutional
+features \parencite{dosovitskiy2021vit,chen2021transunet}.
+
+For the selected input size, the configured token grid is
+$14 \times 14$. The embedding layer therefore uses a
+$1 \times 1$ convolution to project each of the 1024-channel
+CNN feature vectors into a representation of dimension 768.
+Flattening the spatial dimensions gives
+\begin{equation}
+    N = 14 \times 14 = 196
+\end{equation}
+tokens, producing a sequence of shape $196 \times 768$
+per image.
+
+Each token represents one spatial location in the deepest CNN
+feature map. It should not be interpreted as an isolated raw
+$16 \times 16$ image crop: the preceding CNN operations have
+already incorporated information from surrounding image locations.
+
+Learned positional embeddings are added to the
+$196\times768$ token sequence. No separate
+classification token is used.
+
+The sequence passes through twelve Transformer
+blocks, each containing multi-head self-attention
+and a feed-forward network with pre-normalisation
+and residual connections. The configuration uses
+twelve attention heads, with 64 features per head.
+The feed-forward network expands the token dimension
+from 768 to 3072 before restoring the original
+dimension, using GELU activation.
+
+The dropout rate is 0.1 for the token embeddings
+and feed-forward layers, while attention-weight
+and attention-output dropout are disabled.
+A final layer normalisation produces the encoded
+token sequence.
+
+\subsection{Decoder and Skip Connections}
+
+The decoder rearranges the encoded sequence back into a
+$768 \times 14 \times 14$ spatial feature map.
+A $3 \times 3$ convolution followed by batch normalisation and
+ReLU converts it to 512 channels without changing its resolution.
+
+Four decoder blocks then restore the original patch dimensions.
+Each block first doubles the spatial resolution using bilinear
+interpolation. The first three blocks concatenate the upsampled
+features with the corresponding CNN skip features.
+Two $3 \times 3$ convolutional blocks, each followed by batch
+normalisation and ReLU, process the combined representation.
+
+For a decoder stage with a skip connection, this can be expressed as
+\begin{equation}
+    D_j
+    =
+    \mathcal{C}_{j,2}
+    \left(
+        \mathcal{C}_{j,1}
+        \left(
+            \operatorname{Concat}
+            \left[
+                \operatorname{BilinearUp}_2(D_{j-1}),
+                E_j
+            \right]
+        \right)
+    \right),
+    \label{eq:transunet_decoder}
+\end{equation}
+where $D_{j-1}$ is the incoming decoder representation,
+$E_j$ is the aligned encoder skip feature map, and
+$\mathcal{C}_{j,1}$ and $\mathcal{C}_{j,2}$ denote
+convolution--batch-normalisation--ReLU blocks.
+
+The final decoder block has no encoder skip connection. Its upsampled features
+pass directly through the two convolutional blocks.
+
+
+
+The final segmentation head uses a padded
+$3\times3$ convolution to map the 16 decoder
+channels to $K$ class logits at the original
+patch resolution, with $K=6$ for U-DIADS-Bib
+and $K=4$ for DIVA-HisDB.
+Although the configuration contains a softmax
+activation entry, the supplied forward method
+returns logits directly. Softmax is applied
+within the training loss when probabilities
+are required for the Dice calculation.
+
+Figure~\ref{fig:configured_transunet} shows the complete
+processing pathway. The diagram separates the three CNN skip
+connections from the sequence processed by the Transformer.
+
+\begin{figure}[!htb]
+    \centering
+
+    \begin{tikzpicture}[
+        box/.style={
+            draw,
+            rounded corners=2.5pt,
+            align=center,
+            text width=3.9cm,
+            inner sep=4.5pt,
+            font=\scriptsize\linespread{1}\selectfont
+        },
+        cnn/.style={
+            box,
+            draw=blue!65!black,
+            fill=blue!9
+        },
+        transformer/.style={
+            box,
+            draw=violet!75!black,
+            fill=violet!10
+        },
+        decoder/.style={
+            box,
+            draw=orange!80!black,
+            fill=orange!13
+        },
+        endpoint/.style={
+            box,
+            draw=black!55,
+            fill=black!5
+        },
+        flow/.style={
+            ->,
+            thick,
+            draw=black!65
+        },
+        skip/.style={
+            ->,
+            dashed,
+            thick,
+            draw=green!45!black
+        }
+    ]
+
+        % CNN encoder
+        \node[cnn] (root) at (0,0)
+            {\textbf{CNN root}\\
+             $64 \times 112 \times 112$};
+
+        \node[endpoint,above=4.5mm of root] (input)
+            {\textbf{RGB target patch}\\
+             $3 \times 224 \times 224$};
+
+        \node[cnn,below=4.5mm of root] (cnn1)
+            {\textbf{Residual group 1}\\
+             Aligned skip map\\
+             $256 \times 56 \times 56$};
+
+        \node[cnn,below=4.5mm of cnn1] (cnn2)
+            {\textbf{Residual group 2}\\
+             $512 \times 28 \times 28$};
+
+        \node[cnn,below=4.5mm of cnn2] (cnn3)
+            {\textbf{Residual group 3}\\
+             $1024 \times 14 \times 14$};
+
+        \node[transformer,below=4.5mm of cnn3] (tokens)
+            {\textbf{Token projection}\\
+             $1 \times 1$ convolution:
+             $1024 \rightarrow 768$\\
+             196 tokens + positional embeddings};
+
+        % Decoder
+        \node[decoder] (d3) at (6.3,0)
+            {\textbf{Decoder stage 3}\\
+             Upsampling + skip fusion\\
+             $64 \times 112 \times 112$};
+
+        \node[decoder,above=4.5mm of d3] (d4)
+            {\textbf{Decoder stage 4}\\
+             Upsampling (no skip)\\
+             $16 \times 224 \times 224$};
+
+        \node[endpoint,above=4.5mm of d4] (output)
+            {\textbf{Segmentation head}\\
+             $3 \times 3$ convolution\\
+             Class logits: $K \times 224 \times 224$};
+
+        \node[decoder,below=4.5mm of d3] (d2)
+            {\textbf{Decoder stage 2}\\
+             Upsampling + skip fusion\\
+             $128 \times 56 \times 56$};
+
+        \node[decoder,below=4.5mm of d2] (d1)
+            {\textbf{Decoder stage 1}\\
+             Upsampling + skip fusion\\
+             $256 \times 28 \times 28$};
+
+        \node[decoder,below=4.5mm of d1] (projection)
+            {\textbf{Reshape + decoder projection}\\
+             $768 \times 14 \times 14$\\
+             $\rightarrow 512 \times 14 \times 14$};
+
+        \node[transformer,below=4.5mm of projection] (vit)
+            {\textbf{Transformer encoder}\\
+             12 blocks, 12 attention heads\\
+             Sequence: $196 \times 768$};
+
+        % Main processing pathway
+        \draw[flow] (input) -- (root);
+        \draw[flow] (root) -- (cnn1);
+        \draw[flow] (cnn1) -- (cnn2);
+        \draw[flow] (cnn2) -- (cnn3);
+        \draw[flow] (cnn3) -- (tokens);
+
+        \draw[flow]
+            (tokens.south) |- (vit.west);
+        \draw[flow] (vit.north) -- (projection.south);
+        \draw[flow] (projection.north) -- (d1.south);
+        \draw[flow] (d1.north) -- (d2.south);
+        \draw[flow] (d2.north) -- (d3.south);
+        \draw[flow] (d3.north) -- (d4.south);
+        \draw[flow] (d4.north) -- (output.south);
+
+       % Skip connections
+        \draw[skip] (root.east) --
+            node[above,sloped,font=\tiny,
+                text=green!35!black,fill=white,inner sep=1.5pt]
+            {64 ch.} (d3.west);
+        
+        \draw[skip] (cnn1.east) --
+            node[above,sloped,font=\tiny,
+                 text=green!35!black,fill=white,inner sep=1.5pt]
+            {256 ch.} (d2.west);
+        
+        \draw[skip] (cnn2.east) --
+            node[above,sloped,font=\tiny,
+                 text=green!35!black,fill=white,inner sep=1.5pt]
+            {512 ch.} (d1.west);
+
+    \end{tikzpicture}
+
+    \caption{TransUNet architecture based on \textcite{chen2021transunet}.
+    Dashed arrows denote encoder skip connections; dimensions follow
+    channels $\times$ height $\times$ width.
+    $K$ denotes the number of classes.}
+    \label{fig:configured_transunet}
+\end{figure}
+
+\FloatBarrier
+
+
+\section{FreqFusion Integration}
+\label{sec:freqfusion_integration}
+
+FreqFusion is integrated into the three TransUNet decoder stages
+that receive encoder skip features. The modification changes how
+the lower-resolution decoder features and higher-resolution encoder
+features are prepared before concatenation. The CNN encoder,
+Transformer, decoder channel dimensions and final segmentation
+head remain those described in
+Section~\ref{sec:transunet_architecture}.
+
+The implementation uses the frequency-aware
+fusion method proposed by
+\textcite{chen2024freqfusion}. The mathematical
+notation follows the configuration used in
+this thesis.
+
+\subsection{Feature Fusion in the Reference Decoder}
+
+In the reference TransUNet decoder, each skip-connected stage first
+upsamples its incoming decoder features using bilinear interpolation.
+It then concatenates them with the corresponding encoder features
+and applies two convolutional blocks.
+
+Let
+\begin{equation}
+    L \in \mathbb{R}^{C_L \times h \times w}
+    \qquad \text{and} \qquad
+    H \in \mathbb{R}^{C_H \times 2h \times 2w}
+\end{equation}
+denote the lower-resolution decoder features and higher-resolution
+encoder features, respectively. The batch dimension is omitted
+throughout this section. The letters $L$ and $H$ refer to spatial
+resolution, not to low- and high-frequency components.
+
+The reference operation is
+\begin{equation}
+    D_{\mathrm{ref}}
+    =
+    \mathcal{C}_2
+    \left(
+        \mathcal{C}_1
+        \left(
+            \operatorname{Concat}
+            \left[
+                \operatorname{BilinearUp}_2(L), H
+            \right]
+        \right)
+    \right),
+    \label{eq:freqfusion_reference_decoder}
+\end{equation}
+where each $\mathcal{C}$ is a
+convolution--batch-normalisation--ReLU block.
+
+Bilinear interpolation uses a fixed rule to calculate the enlarged
+feature map. It does not predict its interpolation weights from
+the document content. The subsequent convolutions learn how to
+process the concatenated features, but the initial alignment and
+upsampling remain fixed.
+
+The modified decoder instead receives two refined feature maps
+from FreqFusion:
+\begin{equation}
+    (H',L')
+    =
+    \operatorname{FreqFusion}(H,L),
+\end{equation}
+Only the two refined feature maps are shown here;
+the implementation additionally returns the
+low-pass kernel \(K_L\).
+\begin{equation}
+    D_{\mathrm{FF}}
+    =
+    \mathcal{C}_2
+    \left(
+        \mathcal{C}_1
+        \left(
+            \operatorname{Concat}[L',H']
+        \right)
+    \right).
+    \label{eq:freqfusion_modified_decoder}
+\end{equation}
+
+Both refined maps have spatial dimensions $2h \times 2w$.
+Their channel counts remain $C_H$ and $C_L$, so the concatenated
+representation has the same dimensions as in the reference decoder.
+The original convolutional blocks can therefore be retained.
+
+\subsection{Overview of the FreqFusion Module}
+
+FreqFusion combines adaptive low-pass filtering,
+high-pass refinement and offset-based resampling
+\parencite{chen2024freqfusion}.
+
+These operations act on learned feature maps rather than directly
+on the RGB manuscript image. Consequently, high-frequency information
+does not simply mean handwriting, and low-frequency information does
+not simply mean background. The terms describe how feature values
+vary across spatial positions. A rapid change may represent a useful
+boundary or an unwanted inconsistency.
+
+FreqFusion operates directly in the spatial domain,
+using adaptive filtering to modify the frequency
+content of feature maps without explicitly applying
+a Fourier transform.
+
+Two compressed feature maps guide the predictions of the filters
+and offsets. The resulting filters are then applied to the
+full-channel feature maps. Channel compression reduces the cost of
+predicting the filters and offsets. The original
+feature maps retain their channel counts.
+
+Figure~\ref{fig:freqfusion_processing} shows this distinction
+between the compressed guidance features and the features being
+refined.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+    scale=0.95,
+    transform shape,
+    box/.style={
+        draw,
+        rounded corners=3pt,
+        align=center,
+        text width=4cm,
+        inner sep=4pt,
+        font=\footnotesize\linespread{1}\selectfont
+    },
+        wide/.style={
+            box,
+            text width=10.2cm
+        },
+        inputbox/.style={
+            box,
+            fill=blue!8,
+            draw=blue!65!black
+        },
+        guidebox/.style={
+            box,
+            fill=violet!10,
+            draw=violet!70!black
+        },
+        filterbox/.style={
+            box,
+            fill=orange!13,
+            draw=orange!80!black
+        },
+        outputbox/.style={
+            wide,
+            fill=green!8,
+            draw=green!45!black
+        },
+        flow/.style={
+            ->,
+            thick,
+            draw=black!65
+        },
+        guideflow/.style={
+            ->,
+            dashed,
+            draw=violet!70!black
+        }
+    ]
+
+        \node[inputbox] (hr) at (0,0)
+            {\textbf{Encoder skip features $H$}\\
+             $C_H \times 2h \times 2w$};
+
+        \node[inputbox] (lr) at (6.4,0)
+            {\textbf{Decoder features $L$}\\
+             $C_L \times h \times w$};
+
+        \node[guidebox,below=5mm of hr] (hc)
+            {$1 \times 1$ compression\\
+             $64 \times 2h \times 2w$};
+
+        \node[guidebox,below=5mm of lr] (lc)
+            {$1 \times 1$ compression\\
+             $64 \times h \times w$};
+
+        \node[
+            fit=(hc)(lc),
+            inner sep=0pt
+        ] (compressed) {};
+
+        \node[
+    wide,
+    fill=violet!10,
+    draw=violet!70!black,
+    below=6mm of compressed
+] (initial)
+    {\textbf{Adaptive filter prediction}\\
+     Combine compressed features\\
+     Generate normalised kernels $K_L$ and $K_H$};
+
+\node[
+    filterbox,
+    anchor=north west
+] (high) at ([yshift=-10mm]initial.south west)
+    {\textbf{High-pass refinement}\\
+     Apply $K_H$ to $H$\\
+     Residual detail enhancement};
+
+\node[
+    filterbox,
+    anchor=north east
+] (low) at ([yshift=-10mm]initial.south east)
+    {\textbf{Adaptive low-pass upsampling}\\
+     Apply $K_L$ to $L$\\
+     Upsample to $2h \times 2w$};
+
+\node[
+    guidebox,
+    below=5mm of low
+] (sample)
+    {\textbf{Offset-based resampling}\\
+     Refine spatial alignment};
+
+\node[
+    fit=(high)(sample),
+    inner sep=0pt
+] (refined) {};
+
+\node[outputbox,below=6mm of refined] (returned)
+    {\textbf{Refined features $H'$ and $L'$}\\
+     Concatenation and decoder convolutions};
+
+
+
+        \draw[flow] (hr) -- (hc);
+        \draw[flow] (lr) -- (lc);
+
+        \draw[guideflow] (hc.south) -- (initial.north west);
+        \draw[guideflow] (lc.south) -- (initial.north east);
+
+        \draw[guideflow] (initial.south west) -- (high.north);
+        \draw[guideflow] (initial.south east) -- (low.north);
+
+        % Full-channel features bypass channel compression.
+        \draw[flow] (hr.west) -- ++(-5mm,0) |- (high.west);
+        \draw[flow] (lr.east) -- ++(5mm,0) |- (low.east);
+
+        \draw[flow] (low) -- (sample);
+
+        % Enter the output box from above, without crossing its text.
+\draw[flow]
+    (high.south)
+    -- ([xshift=-28mm]returned.north);
+
+\draw[flow]
+    (sample.south)
+    -- ([xshift=28mm]returned.north);
+
+    \end{tikzpicture}
+    \caption{FreqFusion processing overview, based on
+\textcite{chen2024freqfusion}. Dashed arrows indicate filter guidance and solid arrows indicate feature processing.}
+    \label{fig:freqfusion_processing}
+\end{figure}
+
+\subsection{Feature Compression and Initial Fusion}
+
+Separate $1 \times 1$ convolutions compress the input features
+to a common channel count:
+\begin{equation}
+    \bar{H}=P_H(H),
+    \qquad
+    \bar{L}=P_L(L),
+\end{equation}
+where both compressed maps have 64 channels. Their spatial
+resolutions remain different.
+
+The shared channel width allows the filter generators to process
+information from both inputs. It does not mean that the two
+projection layers share weights. Rather than first enlarging the lower-resolution features with fixed interpolation, FreqFusion uses predicted filters to bring their information to the higher resolution.
+
+To describe this process, let
+$\mathcal{R}_s(X;K)$ denote content-aware reassembly of features
+$X$ using a spatially varying kernel $K$, with upsampling factor
+$s$. When $s=1$, the operation filters features without increasing
+their resolution. When $s=2$, it produces a feature map with twice
+the width and height. Kernel normalisation is denoted by
+$\mathcal{N}_k$, where $k$ is the kernel size.
+
+The initial fusion begins by predicting a $3 \times 3$ kernel
+from the compressed higher-resolution features:
+\begin{equation}
+    A_H^{(0)} = G_H(\bar{H}),
+    \qquad
+    K_H^{(0)} = \mathcal{N}_3(A_H^{(0)}).
+\end{equation}
+
+Here, $G_H$ is the high-pass kernel generator. Its normalised
+output is used to obtain an initial detail-enhanced
+representation:
+\begin{equation}
+    \bar{H}^{+}
+    =
+    \bar{H} +
+    \left(
+        \bar{H}- \mathcal{R}_1(\bar{H};K_H^{(0)})
+    \right).
+    \label{eq:freqfusion_initial_highpass}
+\end{equation}
+
+The subtraction extracts the difference between the original
+features and their filtered version. Adding that difference back
+to $\bar{H}$ strengthens the retained spatial variation.
+
+The enhanced features then guide an initial low-pass kernel:
+\begin{equation}
+    A_L^H = G_L(\bar{H}^{+}),
+    \qquad
+    K_L^H = \mathcal{N}_5(A_L^H),
+\end{equation}
+where $G_L$ is the low-pass kernel generator.
+
+Information predicted from the lower-resolution features is
+upsampled using this kernel and added to the higher-resolution
+prediction:
+\begin{equation}
+    A_L
+    =
+    A_L^H
+    +
+    \mathcal{R}_2
+    \left(
+        G_L(\bar{L});K_L^H
+    \right),
+    \qquad
+    K_L = \mathcal{N}_5(A_L).
+    \label{eq:freqfusion_initial_lowpass}
+\end{equation}
+
+The high-pass kernel prediction is subsequently completed using
+the combined low-pass guidance:
+\begin{equation}
+    A_H
+    =
+    A_H^{(0)}
+    +
+    \mathcal{R}_2
+    \left(
+        G_H(\bar{L});K_L
+    \right),
+    \qquad
+    K_H = \mathcal{N}_3(A_H).
+    \label{eq:freqfusion_final_highpass_kernel}
+\end{equation}
+
+These steps allow both input resolutions to influence the
+final filtering operations. In the code, additional
+nearest-neighbour resizing calls ensure the requested output
+dimensions. For the exact two-to-one resolutions used here,
+the reassembly outputs already have those dimensions.
+
+
+\subsection{Adaptive Low-Pass Filtering}
+
+The low-pass generator is a learned $3 \times 3$ convolution.
+For the configured $5 \times 5$ reassembly kernel, it predicts
+25 coefficients at each output position. These coefficients
+are converted into normalised weights before filtering.
+
+For coefficients $a_{p,r}$ at output position $p$, the first
+normalisation step is
+\begin{equation}
+    \overline{k}_{p,r}
+    =
+    \frac{\exp(a_{p,r})}
+    {\sum_t \exp(a_{p,t})},
+    \label{eq:freqfusion_kernel_softmax}
+\end{equation}
+where $r$ and $t$ index the kernel positions.
+
+A fixed two-dimensional Hamming window, constructed
+as the outer product of two one-dimensional windows,
+is then applied to the coefficients. The resulting
+weights are renormalised:
+\begin{equation}
+    k_{p,r}
+    =
+    \frac{
+        w_r \overline{k}_{p,r}
+    }{
+        \sum_t w_t \overline{k}_{p,t}
+    }.
+    \label{eq:freqfusion_hamming_normalisation}
+\end{equation}
+
+The resulting weights are non-negative and sum to one at each
+position. The window favours central kernel positions, while
+the predicted coefficients allow the weighting to vary with
+the input content. The Hamming window is fixed rather than learned.
+
+The lower-resolution decoder features are then reassembled as
+\begin{equation}
+    \widetilde{L}_c(p)
+    =
+    \sum_{r \in \Omega_5}
+        K_L(p,r)\,
+        L_c\left(q(p)+r\right),
+    \label{eq:freqfusion_lowpass_reassembly}
+\end{equation}
+where $c$ identifies a feature channel,
+$\Omega_5$ is the $5 \times 5$ neighbourhood, and
+$q(p)$ maps an output position to the corresponding
+lower-resolution neighbourhood.
+
+In the supplied PyTorch fallback, this mapping uses
+nearest-neighbour expansion of the extracted neighbourhoods.
+The predicted kernel then determines how their values are
+combined. Reflection padding provides the neighbourhood values
+at the feature-map boundaries.
+
+The configured reassembly group count is one, so the spatial
+kernel at a position is shared across the feature channels.
+The kernel can still differ between spatial positions and
+between input images. The output $\widetilde{L}$ has dimensions
+$C_L \times 2h \times 2w$.
+The intended effect is to improve
+within-region consistency while avoiding unnecessary mixing
+across boundaries.
+
+\subsection{Adaptive High-Pass Filtering}
+
+The higher-resolution skip features are refined
+using the normalised $3\times3$ kernel $K_H$.
+The high-frequency residual is added back to the original features:
+\begin{equation}
+    H'
+    =
+    H+\underbrace{
+        \left(H-\mathcal{R}_1(H;K_H)\right)
+    }_{\text{detail residual}}
+    =
+    2H-\mathcal{R}_1(H;K_H).
+\end{equation}
+The subtraction extracts spatial variation relative
+to the locally predicted smoothing kernel, while
+the residual addition preserves the original
+representation. The output retains the spatial
+dimensions and channel count of $H$. This operation is intended to retain useful
+boundary information. However, not every
+enhanced feature variation corresponds to
+a document-region boundary.
+
+\subsection{Offset Generation and Feature Resampling}
+
+The offset generator is enabled explicitly through
+\texttt{feature\_resample=True}. It is applied after adaptive
+low-pass upsampling and changes where values are sampled from
+the resulting decoder feature map. The sampler receives the compressed guidance features from both resolutions. In the active initial-fusion pathway, these are the
+enhanced higher-resolution features $\bar{H}^{+}$ and
+the compressed lower-resolution features $\bar{L}$. Both are first processed by group normalisation, producing the normalised representations $Z_H$
+and $Z_L$, respectively. With 64 compressed
+channels, the configured normalisation uses
+eight groups. The sampler then calculates local
+cosine similarities between each position and
+its neighbours:
+\begin{equation}
+    s(p,r)
+    =
+    \frac{
+        z(p)^{\mathsf{T}}z(p+r)
+    }{
+        \lVert z(p)\rVert_2
+        \lVert z(p+r)\rVert_2
+    },
+    \label{eq:freqfusion_local_similarity}
+\end{equation}
+where $z(p)$ is the normalised feature vector at position $p$.
+The implementation includes numerical protection for vectors
+with very small norms.
+
+The similarity calculation uses a $3 \times 3$ neighbourhood
+with dilation two. Its nine sample positions therefore cover
+a $5 \times 5$ spatial extent. The centre comparison is removed,
+leaving eight similarity values per position. These values are concatenated with the 64 normalised feature
+channels:
+\begin{equation}
+    \Phi_H
+    =
+    \operatorname{Concat}
+    \left[
+        Z_H,\operatorname{Sim}(Z_H)
+    \right],
+    \qquad
+    \Phi_L
+    =
+    \operatorname{Concat}
+    \left[
+        Z_L,\operatorname{Sim}(Z_L)
+    \right].
+\end{equation}
+
+Each guidance representation consequently has 72 channels.
+The learned offset predictors can use both the feature values
+and their local similarity relationships. Separate convolutions predict offset contributions and scaling values at the two resolutions. The higher-resolution predictions are rearranged with pixel unshuffle so they can be combined with
+the lower-resolution predictions:
+\begin{align}
+    A_{\Delta}
+    &=
+    O_L(\Phi_L)
+    +
+    \operatorname{PU}_2
+    \left(
+        O_H(\Phi_H)
+    \right),
+    \\
+    G_{\Delta}
+    &=
+    \sigma
+    \left(
+        S_L(\Phi_L)
+        +
+        \operatorname{PU}_2
+        \left(
+            S_H(\Phi_H)
+        \right)
+    \right),
+    \\
+    \Delta
+    &=
+    \Delta_0 + A_{\Delta}\odot G_{\Delta}.
+    \label{eq:freqfusion_offsets}
+\end{align}
+
+Here, $O_L$ and $O_H$ predict offset contributions,
+$S_L$ and $S_H$ predict their scaling values,
+$\sigma$ is the sigmoid function, and $\odot$ denotes
+element-wise multiplication. Pixel unshuffle
+$\operatorname{PU}_2$ moves each $2 \times 2$ group of spatial
+positions into channels without discarding their values. The fixed term $\Delta_0$ describes the regular factor-two sampling arrangement. Its horizontal and vertical subpixel positions use offsets of $-0.25$ and $0.25$ in lower-resolution
+coordinate units. The learned term adjusts that arrangement
+according to the guidance features.
+
+Sampling is divided into four channel groups. Each group
+receives its own sampling coordinates, while channels within
+a group share those coordinates. This sampling-group count is
+separate from the single group used by the reassembly filters.
+
+For a lower-resolution grid position $(x,y)$, the code constructs
+normalised coordinates using
+\begin{equation}
+    \mathbf{g}
+    =
+    2
+    \left(
+        \frac{
+            (x+0.5,\;y+0.5)+\Delta
+        }{
+            (w,\;h)
+        }
+    \right)
+    -1,
+    \label{eq:freqfusion_sampling_coordinates}
+\end{equation}
+where the division is component-wise. Pixel shuffle rearranges
+the group and subpixel coordinates onto the higher-resolution
+grid.
+
+The upsampled decoder features are sampled at the
+predicted coordinates using bilinear interpolation
+with \texttt{align\_corners=False} and border padding.
+Coordinates outside the feature map use its border
+values. The low-pass reassembly operation has already
+upsampled the decoder features. The sampler
+adjusts their spatial alignment without
+increasing their dimensions again. Its output remains
+$C_L \times 2h \times 2w$. The predicted offsets are learned through the final segmentation loss. They are feature-sampling adjustments, not document-region
+labels or explicit geometric corrections to the original page.
+
+\subsection{Integration into the TransUNet Decoder}
+
+The full reference TransUNet is constructed before the fusion
+modules are inserted. Each of its first three decoder blocks is
+then replaced by a \texttt{FreqFusionDecoderBlock} that retains
+the original \texttt{conv1} and \texttt{conv2} objects. The replacement receives the decoder features before any
+upsampling. The decoder and encoder skip features serve as the lower- and higher-resolution inputs, respectively. The implementation checks that the skip feature map has exactly twice the height and width of the decoder feature map.
+
+The FreqFusion call returns
+\begin{equation}
+    (K_L,H',L').
+\end{equation}
+
+The low-pass kernel $K_L$ is used internally
+by the module, so only $H'$ and $L'$ are needed
+by the decoder block. The decoder concatenates the returned features in the order
+$[L',H']$ and passes them through its retained convolutional
+blocks. The reference bilinear upsampling object remains stored
+in the replacement block, but it is not called in this pathway:
+FreqFusion performs the required upsampling.
+
+Table~\ref{tab:freqfusion_insertion_points} gives the three
+insertion points.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \caption{FreqFusion insertion points in the TransUNet decoder. Feature dimensions follow channels $\times$ height $\times$ width. }
+    \label{tab:freqfusion_insertion_points}
+    \begin{tabular}{@{}lccrc@{}}
+        \toprule
+        Stage
+        & Decoder input $L$
+        & Encoder input $H$
+        & Joined channels
+        & Stage output \\
+        \midrule
+        1
+        & $512 \times 14 \times 14$
+        & $512 \times 28 \times 28$
+        & 1024
+        & $256 \times 28 \times 28$ \\
+        2
+        & $256 \times 28 \times 28$
+        & $256 \times 56 \times 56$
+        & 512
+        & $128 \times 56 \times 56$ \\
+        3
+        & $128 \times 56 \times 56$
+        & $64 \times 112 \times 112$
+        & 192
+        & $64 \times 112 \times 112$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Each stage has its own FreqFusion instance and learns its
+own parameters. The modules share a configuration, not weights. The fourth decoder block remains unchanged because it receives
+no encoder skip features. It upsamples from $112 \times 112$
+to $224 \times 224$, after which the original segmentation head
+produces the class logits. Constructing the reference network first
+preserves the initial weights of the shared
+layers when matching seeds and construction
+conditions are used. The FreqFusion modules
+are initialised separately.
+
+For the pretrained experiments, the CNN and Transformer encoder
+weights come from the same checkpoint used by the reference
+hybrid. FreqFusion and the segmentation decoder are newly
+initialised. The training script passes all parameters to the
+optimiser, allowing gradients from the segmentation loss to
+update the encoder, fusion modules and decoder together.
+
+
+\subsection{Configuration of the Implemented Module}
+
+All three modules use the settings in
+Table~\ref{tab:freqfusion_configuration}.
+
+\begin{table}[!htb]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.12}
+    \caption{FreqFusion configuration used at all three
+    skip-connected decoder stages.}
+    \label{tab:freqfusion_configuration}
+    \begin{tabular}{@{}p{0.57\textwidth}p{0.32\textwidth}@{}}
+        \toprule
+        Setting & Value \\
+        \midrule
+        Compressed feature channels & 64 \\
+        Filter-generator convolution & $3 \times 3$ \\
+        Filter-generator dilation & 1 \\
+        Low-pass reassembly kernel & $5 \times 5$ \\
+        High-pass smoothing kernel & $3 \times 3$ \\
+        Reassembly groups & 1 \\
+        Semi-convolutional pathway & Enabled \\
+        Initial compressed-feature refinement & Enabled \\
+        High-pass refinement & Enabled \\
+        High-resolution residual addition & Enabled \\
+        Hamming window & Enabled \\
+        Offset-based resampling & Enabled \\
+        Sampling channel groups & 4 \\
+        Sampler guidance normalisation & Enabled; 8 groups \\
+        Similarity neighbourhood & $3 \times 3$, dilation 2 \\
+        Similarity measure & Cosine similarity \\
+        Sampling interpolation & Bilinear \\
+        Sampling boundary handling & Border values \\
+        Sampling \texttt{align\_corners} & False \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The reassembly operation uses an upsampling factor of two. The decoder
+features therefore increase from $h \times w$
+to $2h \times 2w$.
+
+The supplied FreqFusion initialisation routine applies Xavier
+uniform initialisation to its convolutional layers, including
+nested sampler convolutions. It subsequently initialises the
+low-pass and high-pass kernel-generator weights from a normal
+distribution with standard deviation $0.001$. No additional global weight initialisation is applied after model construction.
+
+During training, activation checkpointing is enabled for the
+FreqFusion operation when gradients are required. This reduces
+the intermediate activations retained in memory by recomputing
+them during the backward pass. The retained decoder convolutions
+are outside this checkpointed operation. Checkpointing is not
+used during ordinary evaluation.
+
+\FloatBarrier

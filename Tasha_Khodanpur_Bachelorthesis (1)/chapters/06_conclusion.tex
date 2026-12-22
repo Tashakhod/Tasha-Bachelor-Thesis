@@ -1,0 +1,191 @@
+\chapter{Conclusion and Future Work}
+\label{chap:conclusion}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This thesis investigated whether frequency-aware
+feature fusion improves historical manuscript
+segmentation within a CNN--Transformer hybrid.
+The investigation compared Light-HookNet, a
+single-branch CNN derived from its target pathway,
+and TransUNet under different initialisation
+conditions. FreqFusion was integrated into the
+three skip-connected TransUNet decoder stages
+and evaluated against the corresponding
+pretrained hybrid.
+
+Table~\ref{tab:research_findings} summarises
+the main findings in relation to the research
+objectives defined in Chapter~1.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.1}
+    \caption{Summary of research objectives and
+    corresponding experimental findings.}
+    \label{tab:research_findings}
+
+    \begin{tabular}{
+        @{}p{0.32\textwidth}
+        p{0.65\textwidth}@{}
+    }
+        \hline
+        \textbf{Research objective} &
+        \textbf{Key findings} \\
+        \hline
+
+        \textbf{O1: Architectural comparison} &
+        Light-HookNet achieves the highest mIoU
+        in 5 of 8 BIB settings; TransUNet with
+        FreqFusion leads in the remaining 3. \\
+
+        \textbf{O2: Frequency-aware feature fusion} &
+        Improved mIoU in 7 of 8 BIB settings.
+        Largest gain: 4.6 percentage points
+        (full Syr341).
+        Only decrease: 0.25 percentage points
+        (full Latin16746). \\
+
+        \textbf{O3: Training data and initialisation} &
+        Pretraining increases mIoU in all 8 BIB settings,
+        with a maximum gain of 12.04 percentage
+        points on Syr341FS.
+        Reduced training data lowers performance.
+        FreqFusion improves macro mIoU on all
+        three DIVA-HisDB manuscripts. \\
+
+        \textbf{O4: Computational cost} &
+        Parameters: $+0.31\%$;
+        estimated FLOPs: $+3.66\%$;
+        inference latency: $+46.5\%$;
+        peak GPU tensor memory: $+64\%$. \\
+
+        \hline
+    \end{tabular}
+\end{table}
+
+The results show that FreqFusion generally
+improves the segmentation performance of
+pretrained TransUNet, although the gains vary
+between manuscripts, document classes and
+training conditions. These improvements come
+at an additional computational cost, and the
+modified hybrid does not consistently
+outperform Light-HookNet.
+
+
+On Syr341, decoration recall improves both
+near the ground-truth contour and within
+region interiors. Boundary F1, however,
+does not improve uniformly across all tested
+tolerances. The heading results on the Latin
+manuscripts show that spatial refinement alone
+does not necessarily resolve classification
+errors between visually similar document regions.
+
+The gains from pretrained initialisation
+are larger under few-shot training.
+FreqFusion, however, does not consistently
+reduce the performance loss associated with
+fewer training pages.
+
+On DIVA-HisDB, the differences between macro
+and frequency-weighted scores show that higher
+macro mIoU does not necessarily indicate
+improvement across all evaluation measures.
+
+Despite adding relatively few parameters,
+FreqFusion substantially increases inference
+latency and peak GPU tensor memory.
+Its suitability therefore depends on the
+required segmentation accuracy and available
+computational resources.
+
+Overall, FreqFusion improves pretrained TransUNet in most evaluated settings, but does not consistently outperform Light-HookNet. Its benefits in region recovery must therefore be weighed against its additional computational cost and remaining classification errors.
+
+\section{Limitations}
+\label{sec:limitations}
+
+The experimental scope is restricted to the
+evaluated manuscripts and their designated
+training, validation and test partitions.
+Models are trained separately for each manuscript,
+so the results do not establish generalisation
+to unseen manuscripts or other collections.
+
+The matched comparison between pretrained
+TransUNet with and without FreqFusion provides
+the most direct assessment of the fusion
+modification. However, the combined configuration
+does not isolate the contributions of low-pass
+filtering, high-pass refinement and offset-based
+resampling, nor does it establish their interaction
+with scratch initialisation. Comparisons between
+CNN and hybrid architectures also involve
+differences in encoder design, decoder structure,
+input context and training configuration.
+The hyperparameters were not optimised
+separately for each architecture.
+
+Evaluation choices further constrain the
+interpretation of the results. BIB scores pool
+pixel counts across test pages, whereas DIVA
+scores average per-page Java evaluator outputs.
+The supplied DIVA colour masks lack some
+boundary and overlapping-label information,
+limiting comparability with published results.
+The BIB patch-reconstruction procedure
+introduces uncovered pixels. Selected
+qualitative examples also do not establish
+the frequency of individual error types.
+
+The computational measurements are limited to
+FP32 forward inference with a batch size of one
+under the specified hardware and software conditions.
+They do not account for the time required to process
+complete manuscript pages or the computational cost
+of training. Additionally, the estimated FLOPs describe
+the arithmetic operations performed by each model,
+but do not directly show the actual execution time.
+Thus results may differ under other hardware
+configurations or inference settings.
+
+\section{Future Work}
+\label{sec:future_work}
+
+The matched TransUNet comparison should be repeated across multiple seeds to estimate the mean performance difference and its variability. Evaluating FreqFusion under scratch initialisation could clarify its interaction with pretrained features. Ablations of individual FreqFusion components
+and decoder stages could identify which
+operations are necessary for the observed gains.
+Comparisons with simpler fusion mechanisms of
+comparable parameter count could help determine
+whether the improvements arise from frequency-aware
+refinement or additional model capacity.
+Separately optimised training configurations
+would further distinguish the effects of the
+architecture from those of the selected
+hyperparameters.
+
+Integrating FreqFusion into
+the skip-connected decoder stages of dual-branch
+Light-HookNet while retaining cross-branch
+attention would allow these mechanisms to be
+investigated together. Larger or multi-scale
+input regions could also help address the
+heading-classification errors observed in
+this thesis. Generalisation should be evaluated
+using held-out manuscripts rather than only
+manuscript-specific partitions.
+
+The computational overhead could be reduced
+by investigating fewer compressed channels,
+fewer fusion stages or simpler resampling
+operations.
+Alternative patch-reconstruction strategies
+could reduce uncovered regions and their
+influence on segmentation errors.
+Future experiments should measure segmentation
+accuracy, complete page-processing time and
+memory requirements.
