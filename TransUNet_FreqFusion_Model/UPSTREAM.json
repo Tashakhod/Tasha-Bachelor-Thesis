@@ -1,0 +1,58 @@
+{
+  "repository": "https://github.com/Beckschen/TransUNet",
+  "retrieved": "2026-11-18",
+  "files": {
+    "networks/vit_seg_modeling.py": "8346d9f166fea32cc7007b95b3878687400a7734",
+    "networks/vit_seg_configs.py": "1bc4c784cd439720493cb17f333b683ae0494032",
+    "networks/vit_seg_modeling_resnet_skip.py": "9753d52fbe8275e77cc18870c1e9f9564d8cc008",
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+  },
+  "freqfusion": {
+    "repository": "https://github.com/Linwei-Chen/FreqFusion",
+    "source": "User-supplied root FreqFusion.py, matching the published implementation structure",
+    "supplied_sha256": "5852efce406681ce6f3f7763ff8e034cab44f93cb0fdda0114130bc4c8c97e42",
+    "packaged_sha256": "e65edec3626b6ef660ac371273348c5429368ab6cfaea7073dbb3a31c1e8b435",
+    "local_changes": [
+      "Removed two active fallback CARAFE shape-print statements only.",
+      "Fixed fusion to the existing all-enabled semi-convolutional path, preserving its arithmetic and initialization order.",
+      "Removed unused component/sampler selectors, unused resize/get_offset helpers and the standalone shape demo.",
+      "Renamed local tensors and the Hamming helper; simplified duplicate sampler input aliases without changing calculations."
+    ],
+    "backend": "Uses supplied PyTorch fallback when MMCV is not installed. The job does not install MMCV.",
+    "previous_packaged_sha256": "84819beb648f82344e7251ec1f846b775ea06e3b0d05c1c20349525ed22505ce",
+    "previous_cleaned_sha256": "960235e573b9eb772b723c54f106ae419e37178c76e64aae91ad0c30de74c2fe"
+  },
+  "cleanup": {
+    "date": "2026-12-14",
+    "recipe": "aug_old_dice",
+    "training_augmentation": true,
+    "dice_mode": "legacy_sum",
+    "scheduler_gamma": 0.995,
+    "checkpoint_selection": "page_mean_iou",
+    "source_hashes": "The files mapping identifies original upstream blobs; freqfusion.packaged_sha256 identifies the cleaned FreqFusion.py."
+  },
+  "distribution": {
+    "portable_launcher_update": "2026-12-22",
+    "licenses": [
+      {
+        "component": "transunet",
+        "source": "https://github.com/Beckschen/TransUNet/blob/main/LICENSE",
+        "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "file": "licenses/TransUNet-Apache-2.0.txt"
+      },
+      {
+        "component": "lighthooknet",
+        "source": "https://github.com/RiverNA/Lightweight-Cross-Attention-based-HookNet/blob/main/LICENSE",
+        "blob_sha": "74d602e22627e9c262d8a1b13ecfa062bfae1a29",
+        "file": "licenses/LightHookNet-MIT.txt"
+      },
+      {
+        "component": "freqfusion",
+        "source": "https://github.com/Linwei-Chen/FreqFusion/blob/main/LICENSE",
+        "blob_sha": "d6769c1b13efd811628605ba62267f6f23fe4c1a",
+        "file": "licenses/FreqFusion-Apache-2.0.txt"
+      }
+    ],
+    "path_configuration": "Launcher arguments/environment; no user-specific absolute project path or forced proxy."
+  }
+}

@@ -1,0 +1,12 @@
+# PyTorch's CUDA/CPU build can be installed first for the target hardware.
+# The default cluster container already supplies PyTorch 2.5.1.
+torch==2.5.1
+numpy==1.26.4
+Pillow
+scipy==1.14.1
+ml-collections==0.1.1
+absl-py==2.1.0
+contextlib2==21.6.0
+six==1.17.0
+PyYAML
+tqdm

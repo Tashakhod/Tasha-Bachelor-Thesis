@@ -1,0 +1,35 @@
+{
+  "repository": "https://github.com/Beckschen/TransUNet",
+  "retrieved": "2026-11-18",
+  "files": {
+    "networks/vit_seg_modeling.py": "8346d9f166fea32cc7007b95b3878687400a7734",
+    "networks/vit_seg_configs.py": "1bc4c784cd439720493cb17f333b683ae0494032",
+    "networks/vit_seg_modeling_resnet_skip.py": "9753d52fbe8275e77cc18870c1e9f9564d8cc008",
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+  },
+  "training_recipe_provenance": {
+    "augmentation_source": "https://github.com/RiverNA/Lightweight-Cross-Attention-based-HookNet/blob/main/Upload/dataset.py",
+    "augmentation_source_blob": "3fb9d936aa81c32533de57fa18cdc5603c14c2c9",
+    "dice_source": "https://github.com/RiverNA/Lightweight-Cross-Attention-based-HookNet/blob/main/Upload/loss.py",
+    "dice_source_blob": "fca651f1528faa8f672bef36245917d4c79a2544",
+    "settings": "paired with FreqFusion aug_old_dice trial; gamma remains 0.995"
+  },
+  "distribution": {
+    "portable_launcher_update": "2026-12-22",
+    "licenses": [
+      {
+        "component": "transunet",
+        "source": "https://github.com/Beckschen/TransUNet/blob/main/LICENSE",
+        "blob_sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "file": "licenses/TransUNet-Apache-2.0.txt"
+      },
+      {
+        "component": "lighthooknet",
+        "source": "https://github.com/RiverNA/Lightweight-Cross-Attention-based-HookNet/blob/main/LICENSE",
+        "blob_sha": "74d602e22627e9c262d8a1b13ecfa062bfae1a29",
+        "file": "licenses/LightHookNet-MIT.txt"
+      }
+    ],
+    "path_configuration": "Launcher arguments/environment; no user-specific absolute project path or forced proxy."
+  }
+}
